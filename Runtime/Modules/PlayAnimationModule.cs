@@ -87,8 +87,8 @@ namespace LOGIYGames.Abilities
 
         public override void Exit()
         {
-            RestoreAnimatorSettings();
             base.Exit();
+            RestoreAnimatorSettings();
         }
 
         private void RestoreAnimatorSettings()
