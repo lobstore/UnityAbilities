@@ -1,0 +1,82 @@
+using System;
+
+namespace LOGIYGames.Abilities
+{
+    /// <summary>
+    /// Owns the currently active ability state and guarantees Exit is called
+    /// before the next state's Enter.
+    /// </summary>
+    public sealed class AbilityStateMachine
+    {
+        private AbilityState _currentState;
+
+        public event Action Finished;
+        public event Action Canceled;
+
+        public AbilityState CurrentState => _currentState;
+        public bool IsRunning => _currentState != null;
+        public bool CanBeCanceled => _currentState != null && _currentState.CanBeCanceled;
+        public bool CanBeInterrupted => _currentState != null && _currentState.CanBeInterrupted;
+
+        public void ChangeState(AbilityState newState)
+        {
+            if (newState == null)
+                throw new ArgumentNullException(nameof(newState));
+
+            if (ReferenceEquals(_currentState, newState))
+                return;
+
+            AbilityState previousState = _currentState;
+            _currentState = null;
+            previousState?.Exit();
+
+            _currentState = newState;
+            _currentState.Enter();
+        }
+
+        public bool TryInterrupt(AbilityState nextState)
+        {
+            if (!CanBeInterrupted || nextState == null)
+                return false;
+
+            ChangeState(nextState);
+            return true;
+        }
+
+        public bool TryCancel()
+        {
+            if (!CanBeCanceled)
+                return false;
+
+            AbilityState previousState = _currentState;
+            _currentState = null;
+            previousState?.Exit();
+            Canceled?.Invoke();
+            return true;
+        }
+
+        public void Update()
+        {
+            // A local snapshot makes the update safe when the strategy changes
+            // the active state during its own Update call.
+            AbilityState state = _currentState;
+            state?.Update();
+        }
+
+        public void OnAnimationEvent(string eventName)
+        {
+            _currentState?.OnAnimationEvent(eventName);
+        }
+
+        public void Finish()
+        {
+            if (_currentState == null)
+                return;
+
+            AbilityState previousState = _currentState;
+            _currentState = null;
+            previousState.Exit();
+            Finished?.Invoke();
+        }
+    }
+}
