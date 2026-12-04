@@ -27,15 +27,6 @@ public sealed class TwoAbilityInput : MonoBehaviour
             return null;
         }
 
-        if (!definition.IsConfigurationValid(out string error))
-        {
-            Debug.LogError(
-                $"Invalid ability '{definition.AbilityData.Name}': {error}",
-                definition
-            );
-            return null;
-        }
-
         var runtime = new AbilityRuntime(definition, gameObject);
         runtime.SetEnabled(true);
 

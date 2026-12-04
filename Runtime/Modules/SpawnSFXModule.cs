@@ -59,8 +59,8 @@ namespace LOGIYGames.Abilities
             source.volume = _data.volume;
             source.spatialBlend = _data.spatialBlend;
             source.pitch = _data.pitch;
-            source.minDistance = _data.maxDistance;
             source.maxDistance = _data.maxDistance;
+            source.minDistance = _data.minDistance;
             source.loop = false;
             return audioObject;
         }
