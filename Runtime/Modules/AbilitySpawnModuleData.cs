@@ -46,9 +46,8 @@ namespace LOGIYGames.Abilities
             StateExit
         }
     }
-    /// <summary>Shared spawn settings used by VFX and SFX modules.</summary>
     [Serializable]
-    public class AbilityStateStrategySpawnModuleData : AbilityStateStrategyModuleData
+    public class AbilitySpawnModuleData : AbilityModuleData
     {
         public AbilitySpawnData SpawnData = new AbilitySpawnData()
         {

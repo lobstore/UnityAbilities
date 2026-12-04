@@ -2,16 +2,18 @@ using System;
 
 namespace LOGIYGames.Abilities
 {
-    /// <summary>
-    /// Owns the currently active ability state and guarantees Exit is called
-    /// before the next state's Enter.
-    /// </summary>
+    public enum AbilityEndReason
+    {
+        Completed,
+        Canceled,
+        Interrupted,
+        Failed
+    }
     public sealed class AbilityStateMachine
     {
         private AbilityState _currentState;
 
-        public event Action Finished;
-        public event Action Canceled;
+        public event Action<AbilityEndReason> Ended;
 
         public AbilityState CurrentState => _currentState;
         public bool IsRunning => _currentState != null;
@@ -39,7 +41,7 @@ namespace LOGIYGames.Abilities
             if (!CanBeInterrupted || nextState == null)
                 return false;
 
-            ChangeState(nextState);
+            Interrupt();
             return true;
         }
 
@@ -51,7 +53,7 @@ namespace LOGIYGames.Abilities
             AbilityState previousState = _currentState;
             _currentState = null;
             previousState?.Exit();
-            Canceled?.Invoke();
+            Ended?.Invoke(AbilityEndReason.Canceled);
             return true;
         }
 
@@ -68,7 +70,7 @@ namespace LOGIYGames.Abilities
             _currentState?.OnAnimationEvent(eventName);
         }
 
-        public void Finish()
+        public void Complete()
         {
             if (_currentState == null)
                 return;
@@ -76,7 +78,17 @@ namespace LOGIYGames.Abilities
             AbilityState previousState = _currentState;
             _currentState = null;
             previousState.Exit();
-            Finished?.Invoke();
+            Ended?.Invoke(AbilityEndReason.Completed);
+        }
+        public void Interrupt()
+        {
+            if (_currentState == null)
+                return;
+
+            AbilityState previousState = _currentState;
+            _currentState = null;
+            previousState.Exit();
+            Ended?.Invoke(AbilityEndReason.Interrupted);
         }
     }
 }

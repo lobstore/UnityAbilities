@@ -5,20 +5,32 @@ using UnityEngine;
 namespace LOGIYGames.Abilities
 {
     /// <summary>
-    /// Shared runtime data for one ability instance.
+    /// Shared runtime data for one abilityDefinition instance.
     /// The fields remain public to keep the context easy to extend from game code.
     /// </summary>
     public sealed class AbilityContext
     {
-        public AbilityDefinition AbilityDefinition;
-        public AbilityStateMachine StateMachine;
-        public GameObject Caster;
-        public AbilityTargetingData TargetingData;
+        public AbilityDefinition AbilityDefinition { get; private set; }
+        public AbilityStateMachine StateMachine { get; private set; }
+        public GameObject Caster { get; private set; }
+        public AbilityTargetingData TargetingData { get; private set; }
 
-        public AbilityContext(AbilityDefinition abilityDefinition, GameObject caster)
+        public AbilityContext(
+            AbilityDefinition abilityDefinition, 
+            GameObject caster,
+            AbilityStateMachine stateMachine,
+            AbilityTargetingData targetingData = null
+            )
         {
             AbilityDefinition = abilityDefinition;
             Caster = caster;
+            StateMachine = stateMachine;
+            TargetingData = targetingData;
+
+        }
+        public void SetTargetingData(AbilityTargetingData targetingData)
+        {
+            TargetingData = targetingData;
         }
     }
 

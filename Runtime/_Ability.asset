@@ -51,10 +51,9 @@ MonoBehaviour:
           CanBeCanceled: 0
           CanBeInterrupted: 0
           Modules:
-          - rid: 1625284976202481846
-          - rid: 1625284976763470665
-          - rid: 1625284976763470667
-          - rid: 1625284976763470666
+          - rid: 1625285000599962377
+          - rid: 1625285000599962378
+          - rid: 1625285000599962379
     - rid: 1625284976202481843
       type: {class: AbilityTargetingStateStrategyDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
       data:
@@ -76,7 +75,7 @@ MonoBehaviour:
           CanBeInterrupted: 0
           Modules:
           - rid: 1625284976202481847
-          - rid: 1625284976733323401
+          - rid: 1625284999645496232
     - rid: 1625284976202481845
       type: {class: AbilityFinalizeStateStrategyDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
       data:
@@ -87,106 +86,103 @@ MonoBehaviour:
           CanBeCanceled: 0
           CanBeInterrupted: 0
           Modules: []
-    - rid: 1625284976202481846
-      type: {class: PlayAnimationModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
-      data:
-        data:
-          TriggerType: 1
-          TriggerTime: 0
-          AnimationEventName: 
-        animationData:
-          AnimationName: Ability1
-          TransitionTime: 0.1
-          ApplyRootMotion: 1
-          MotionSpeed: 1
-          Layer: 0
     - rid: 1625284976202481847
       type: {class: SpawnSFXModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
       data:
-        data:
-          TriggerType: 0
-          TriggerTime: 0
-          AnimationEventName: 
-        audioClip: {fileID: 8300000, guid: eed2451bbd4264da8b6c27c92df62faf, type: 3}
-        volume: 1
-        spatialBlend: 1
-        pitch: 1
-        minDistance: 1
-        maxDistance: 50
-        spawnData:
-          SpawnPoint: 2
-          TargetMode: 0
-          ParentToSpawnPoint: 1
-          LocalPositionOffset: {x: 0, y: 0, z: 0}
-          LocalRotationOffset: {x: 0, y: 0, z: 0}
-          Scale: {x: 1, y: 1, z: 1}
-          LifetimeType: 0
-          Lifetime: 2
-    - rid: 1625284976733323401
-      type: {class: SpawnVFXModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
+        Data:
+          triggerData:
+            TriggerType: 0
+            TriggerTime: 0
+            AnimationEventName: 
+          SpawnData:
+            SpawnPoint: 2
+            TargetMode: 0
+            ParentToSpawnPoint: 1
+            LocalPositionOffset: {x: 0, y: 0, z: 0}
+            LocalRotationOffset: {x: 0, y: 0, z: 0}
+            Scale: {x: 1, y: 1, z: 1}
+            LifetimeType: 0
+            Lifetime: 2
+          audioData:
+            audioClip: {fileID: 8300000, guid: eed2451bbd4264da8b6c27c92df62faf, type: 3}
+            volume: 1
+            spatialBlend: 1
+            pitch: 1
+            minDistance: 1
+            maxDistance: 20
+    - rid: 1625284999645496232
+      type: {class: AbilityObjectSpawnModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
       data:
         data:
-          TriggerType: 0
-          TriggerTime: 0
-          AnimationEventName: 
-        prefab: {fileID: 2972392977303283589, guid: 11c9a5d587e034e43a68d4ebfb901206, type: 3}
-        spawnData:
-          SpawnPoint: 2
-          TargetMode: 0
-          ParentToSpawnPoint: 0
-          LocalPositionOffset: {x: 0, y: 0, z: 0}
-          LocalRotationOffset: {x: 0, y: 0, z: 0}
-          Scale: {x: 1, y: 1, z: 1}
-          LifetimeType: 0
-          Lifetime: 2
-    - rid: 1625284976763470665
-      type: {class: SpawnVFXModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
+          triggerData:
+            TriggerType: 0
+            TriggerTime: 0
+            AnimationEventName: 
+          SpawnData:
+            SpawnPoint: 2
+            TargetMode: 0
+            ParentToSpawnPoint: 0
+            LocalPositionOffset: {x: 0, y: 1, z: 1}
+            LocalRotationOffset: {x: 0, y: 0, z: 0}
+            Scale: {x: 1, y: 1, z: 1}
+            LifetimeType: 0
+            Lifetime: 5
+          abilityObjectData:
+            prefab: {fileID: 3951145156344681812, guid: fae3d461e6db97940b7cbe10d09db17c, type: 3}
+    - rid: 1625285000599962377
+      type: {class: AbilityObjectSpawnModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
       data:
         data:
-          TriggerType: 2
-          TriggerTime: 0.5
-          AnimationEventName: 
-        prefab: {fileID: 2972392977303283589, guid: 11c9a5d587e034e43a68d4ebfb901206, type: 3}
-        spawnData:
-          SpawnPoint: 2
-          TargetMode: 0
-          ParentToSpawnPoint: 1
-          LocalPositionOffset: {x: 0.5, y: 2, z: 0}
-          LocalRotationOffset: {x: 0, y: 0, z: 0}
-          Scale: {x: 0.1, y: 0.1, z: 0.1}
-          LifetimeType: 1
-          Lifetime: 2
-    - rid: 1625284976763470666
-      type: {class: SpawnVFXModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
+          triggerData:
+            TriggerType: 0
+            TriggerTime: 0
+            AnimationEventName: 
+          SpawnData:
+            SpawnPoint: 2
+            TargetMode: 0
+            ParentToSpawnPoint: 0
+            LocalPositionOffset: {x: 0.5, y: 2, z: 0}
+            LocalRotationOffset: {x: 0, y: 90, z: 0}
+            Scale: {x: 0.5, y: 0.5, z: 0.5}
+            LifetimeType: 0
+            Lifetime: 5
+          abilityObjectData:
+            prefab: {fileID: 3951145156344681812, guid: fae3d461e6db97940b7cbe10d09db17c, type: 3}
+    - rid: 1625285000599962378
+      type: {class: AbilityObjectSpawnModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
       data:
         data:
-          TriggerType: 0
-          TriggerTime: 0
-          AnimationEventName: 
-        prefab: {fileID: 2972392977303283589, guid: 11c9a5d587e034e43a68d4ebfb901206, type: 3}
-        spawnData:
-          SpawnPoint: 2
-          TargetMode: 0
-          ParentToSpawnPoint: 1
-          LocalPositionOffset: {x: 0, y: 2, z: 0}
-          LocalRotationOffset: {x: 0, y: 0, z: 0}
-          Scale: {x: 0.1, y: 0.1, z: 0.1}
-          LifetimeType: 1
-          Lifetime: 2
-    - rid: 1625284976763470667
-      type: {class: SpawnVFXModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
+          triggerData:
+            TriggerType: 2
+            TriggerTime: 0.5
+            AnimationEventName: 
+          SpawnData:
+            SpawnPoint: 2
+            TargetMode: 0
+            ParentToSpawnPoint: 0
+            LocalPositionOffset: {x: -0.5, y: 2, z: 0}
+            LocalRotationOffset: {x: 0, y: -90, z: 0}
+            Scale: {x: 0.5, y: 0.5, z: 0.5}
+            LifetimeType: 0
+            Lifetime: 5
+          abilityObjectData:
+            prefab: {fileID: 3951145156344681812, guid: fae3d461e6db97940b7cbe10d09db17c, type: 3}
+    - rid: 1625285000599962379
+      type: {class: AbilityObjectSpawnModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
       data:
         data:
-          TriggerType: 2
-          TriggerTime: 1
-          AnimationEventName: 
-        prefab: {fileID: 2972392977303283589, guid: 11c9a5d587e034e43a68d4ebfb901206, type: 3}
-        spawnData:
-          SpawnPoint: 2
-          TargetMode: 0
-          ParentToSpawnPoint: 1
-          LocalPositionOffset: {x: -0.5, y: 2, z: 0}
-          LocalRotationOffset: {x: 0, y: 0, z: 0}
-          Scale: {x: 0.1, y: 0.1, z: 0.1}
-          LifetimeType: 1
-          Lifetime: 0.01
+          triggerData:
+            TriggerType: 2
+            TriggerTime: 1
+            AnimationEventName: 
+          SpawnData:
+            SpawnPoint: 2
+            TargetMode: 0
+            ParentToSpawnPoint: 0
+            LocalPositionOffset: {x: 0, y: 2.5, z: 0}
+            LocalRotationOffset: {x: 0, y: 0, z: 0}
+            Scale: {x: 0.5, y: 0.5, z: 0.5}
+            LifetimeType: 0
+            Lifetime: 5
+          abilityObjectData:
+            prefab: {fileID: 3951145156344681812, guid: fae3d461e6db97940b7cbe10d09db17c, type: 3}

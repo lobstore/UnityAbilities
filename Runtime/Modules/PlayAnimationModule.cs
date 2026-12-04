@@ -20,8 +20,9 @@ namespace LOGIYGames.Abilities
         [Min(0)]
         public int Layer;
     }
+    
     [Serializable]
-    public class PlayAnimationStateStrategyModuleData : AbilityStateStrategyModuleData
+    public class PlayAnimationModuleData : AbilityModuleData
     {
         public AnimationData animationData = new AnimationData
         {
@@ -30,19 +31,17 @@ namespace LOGIYGames.Abilities
             Layer = 0
         };
     }
-
     [Serializable]
-    public sealed class PlayAnimationModuleDefinition : AbilityStateStrategyModuleDefinition
+    public sealed class PlayAnimationModuleDefinition : AbilityModuleDefinition
     {
-        [SerializeField] private PlayAnimationStateStrategyModuleData Data;
+        [SerializeField] private PlayAnimationModuleData Data;
 
-        public override AbilityStateStrategyModuleRuntime Create(AbilityContext context)
+        public override AbilityModuleRuntime Create(AbilityContext context)
         {
             return new PlayAnimationModuleRuntime(context, Data);
         }
     }
-
-    public sealed class PlayAnimationModuleRuntime : AbilityStateStrategyModuleRuntime
+    public sealed class PlayAnimationModuleRuntime : AbilityModuleRuntime
     {
         private readonly AnimationData _animationData;
         private Animator _animator;
@@ -50,7 +49,7 @@ namespace LOGIYGames.Abilities
         private float _originalMotionSpeed;
         private bool _settingsCaptured;
 
-        public PlayAnimationModuleRuntime(AbilityContext context, PlayAnimationStateStrategyModuleData moduleData) : base(context, moduleData)
+        public PlayAnimationModuleRuntime(AbilityContext context, PlayAnimationModuleData moduleData) : base(context, moduleData)
         {
             _animationData = moduleData.animationData;
         }

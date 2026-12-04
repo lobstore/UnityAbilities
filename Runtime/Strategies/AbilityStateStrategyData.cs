@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace LOGIYGames.Abilities
 {
@@ -12,13 +11,10 @@ namespace LOGIYGames.Abilities
         [Min(0f)] public float Duration;
         public string AnimationExitEvent;
         public bool CanBeCanceled;
-
-        // Preserve values stored under the original misspelled field name.
-        [FormerlySerializedAs("CanBeInerrupted")]
         public bool CanBeInterrupted;
 
         [SerializeReference]
-        public List<AbilityStateStrategyModuleDefinition> Modules;
+        public List<AbilityModuleDefinition> Modules;
 
         public enum AbilityStateStrategyExitType
         {

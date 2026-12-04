@@ -7,11 +7,11 @@ namespace LOGIYGames.Abilities
     {
         public AbilityData AbilityData;
 
-        [SerializeReference] public AbilityWarmupStateStrategyDefinition Warmup;
-        [SerializeReference] public AbilityTargetingStateStrategyDefinition Targeting;
-        [SerializeReference] public AbilityCastingStateStrategyDefinition Casting;
-        [SerializeReference] public AbilityReleaseStateStrategyDefinition Release;
-        [SerializeReference] public AbilityFinalizeStateStrategyDefinition Finalize;
+        [SerializeReference] public AbilityWarmupStateStrategyDefinition Warmup = new();
+        [SerializeReference] public AbilityTargetingStateStrategyDefinition Targeting = new();
+        [SerializeReference] public AbilityCastingStateStrategyDefinition Casting = new();
+        [SerializeReference] public AbilityReleaseStateStrategyDefinition Release = new();
+        [SerializeReference] public AbilityFinalizeStateStrategyDefinition Finalize = new();
 
     }
 }

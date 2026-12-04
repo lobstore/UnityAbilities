@@ -1,9 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
-
 namespace LOGIYGames.Abilities
 {
-    /// <summary>Resolved world-space spawn point and its source transform.</summary>
+
     public struct SpawnPoint
     {
         public Vector3 Position;
@@ -17,17 +16,12 @@ namespace LOGIYGames.Abilities
             Transform = transform;
         }
     }
-
-    /// <summary>
-    /// Common runtime for spawn modules. It resolves the configured location,
-    /// applies transform offsets, and handles object lifetime.
-    /// </summary>
-    public abstract class AbilitySpawnStateStrategyModuleRuntime : AbilityStateStrategyModuleRuntime
+    public abstract class SpawnGOAbilityModuleRuntime : AbilityModuleRuntime
     {
         private readonly AbilitySpawnData _spawnData;
         private readonly List<GameObject> _stateExitObjects = new List<GameObject>();
 
-        protected AbilitySpawnStateStrategyModuleRuntime(AbilityContext context, AbilityStateStrategySpawnModuleData spawnData) : base(context, spawnData)
+        protected SpawnGOAbilityModuleRuntime(AbilityContext context, AbilitySpawnModuleData spawnData) : base(context, spawnData)
         {
             _spawnData = spawnData.SpawnData;
         }
@@ -48,16 +42,12 @@ namespace LOGIYGames.Abilities
             }
         }
 
-        /// <summary>Create the object at the resolved point. Transform offsets are applied afterwards.</summary>
         protected abstract GameObject CreateSpawnedObject(SpawnPoint point);
 
-        /// <summary>Called after the final transform has been applied.</summary>
         protected virtual void OnSpawned(GameObject instance, SpawnPoint point) { }
 
         public override void Exit()
         {
-            // Base.Exit may execute a module configured with OnStrategyExit.
-            // Clean up afterwards so StateExit also applies to objects spawned by that trigger.
             base.Exit();
             DestroyStateExitObjects();
         }
@@ -134,8 +124,6 @@ namespace LOGIYGames.Abilities
             if (parent != null)
                 spawnedTransform.SetParent(parent, true);
 
-            // Set the un-offset world transform first. This also handles Position
-            // spawn points, which do not have a dedicated source transform.
             spawnedTransform.position = point.Position;
             spawnedTransform.rotation = point.Rotation;
 

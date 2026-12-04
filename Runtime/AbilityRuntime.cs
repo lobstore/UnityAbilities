@@ -1,5 +1,5 @@
-using System;
 using LOGIYGames.Timers;
+using System;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -10,58 +10,85 @@ namespace LOGIYGames.Abilities
     /// </summary>
     public sealed class AbilityRuntime
     {
-        private readonly AbilityContext _context;
-
         public AbilityData Data { get; }
-        public AbilityContext Context => _context;
-        public AbilityStateMachine StateMachine { get; }
         public CountdownTimer CooldownTimer { get; }
-        public bool IsEnabled { get; private set; }
+        public bool IsEnabled { get; private set; } = true;
         public bool IsRunning => StateMachine.IsRunning;
         public bool IsOnCooldown => CooldownTimer.IsRunning;
 
-        public AbilityRuntime(AbilityContext context)
+        private readonly AbilityContext _context;
+        public AbilityContext Context => _context;
+
+        public AbilityStateMachine _stateMachine;
+        public AbilityStateMachine StateMachine => _stateMachine;
+
+        public AbilityRuntime(AbilityDefinition definition, GameObject owner)
         {
-            if (context == null)
-                throw new ArgumentNullException(nameof(context));
-            if (context.AbilityDefinition == null)
-                throw new ArgumentException("AbilityContext must contain an AbilityDefinition.", nameof(context));
-
-            _context = context;
-            Data = context.AbilityDefinition.AbilityData;
-
-            // Use an already supplied state machine when one exists, but always
-            // write it back to the context so every strategy sees the same instance.
-            StateMachine = context.StateMachine ?? new AbilityStateMachine();
-            context.StateMachine = StateMachine;
+            _stateMachine = new AbilityStateMachine();
+            _context = new AbilityContext(definition, owner, _stateMachine);
+            Data = _context.AbilityDefinition.AbilityData;
 
             CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
-            StateMachine.Finished += StartCooldown;
+            StateMachine.Ended += (reason) =>
+            {
+                switch (reason)
+                {
+                    case AbilityEndReason.Completed:
+                        StartCooldown();
+                        break;
+                    case AbilityEndReason.Canceled:
+                        break;
+                    case AbilityEndReason.Interrupted:
+                        StartCooldown();
+                        break;
+                    case AbilityEndReason.Failed:
+                        break;
+                    default:
+                        break;
+                }
+    
+            };
         }
 
-        public AbilityRuntime(AbilityDefinition definition, GameObject caster)
-            : this(new AbilityContext(definition, caster))
+        public bool TryStart(out string failMessage)
         {
-        }
+            failMessage = null;
 
-        public bool TryStart()
-        {
-            if (!IsEnabled || IsRunning || IsOnCooldown)
+            if (!IsEnabled)
+            {
+                failMessage = "Ability is not enabled.";
                 return false;
+            }
+            if (IsRunning)
+            {
+                failMessage = "Ability is already running.";
+                return false;
+            }
+            if (IsOnCooldown)
+            {
+                failMessage = "Ability is on cooldown.";
+                return false;
+            }
 
             AbilityStateStrategyDefinition warmupDefinition = _context.AbilityDefinition.Warmup;
             if (warmupDefinition == null)
+            {
+                failMessage = "Warmup definition is null.";
                 return false;
+            }   
 
             AbilityStateStrategyRuntime warmup = warmupDefinition.Create(_context);
             if (warmup == null)
+            {
+                failMessage = "Failed to create warmup strategy.";
                 return false;
+            }
 
             StateMachine.ChangeState(new AbilityState(warmup));
             return true;
         }
 
-        /// <summary>Advance the active ability state. Call once per frame.</summary>
+        /// <summary>Advance the active abilityDefinition state. Call once per frame.</summary>
         public void Update()
         {
             StateMachine.Update();

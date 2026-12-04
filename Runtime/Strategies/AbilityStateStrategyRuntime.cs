@@ -5,7 +5,7 @@ namespace LOGIYGames.Abilities
 {
     public abstract class AbilityStateStrategyRuntime
     {
-        private readonly List<AbilityStateStrategyModuleRuntime> _modules = new List<AbilityStateStrategyModuleRuntime>();
+        private readonly List<AbilityModuleRuntime> _modules = new List<AbilityModuleRuntime>();
 
         private bool _animationExitTriggered;
 
@@ -22,12 +22,12 @@ namespace LOGIYGames.Abilities
             if (data.Modules == null)
                 return;
 
-            foreach (AbilityStateStrategyModuleDefinition moduleDefinition in data.Modules)
+            foreach (AbilityModuleDefinition moduleDefinition in data.Modules)
             {
                 if (moduleDefinition == null)
                     continue;
 
-                AbilityStateStrategyModuleRuntime module = moduleDefinition.Create(context);
+                AbilityModuleRuntime module = moduleDefinition.Create(context);
                 if (module != null)
                     _modules.Add(module);
             }
@@ -38,7 +38,7 @@ namespace LOGIYGames.Abilities
             _animationExitTriggered = false;
             DurationTimer.Start();
 
-            foreach (AbilityStateStrategyModuleRuntime module in _modules)
+            foreach (AbilityModuleRuntime module in _modules)
             {
                 module.Enter();
             }
@@ -48,7 +48,7 @@ namespace LOGIYGames.Abilities
         {
             DurationTimer.Stop();
 
-            foreach (AbilityStateStrategyModuleRuntime module in _modules)
+            foreach (AbilityModuleRuntime module in _modules)
                 module.Exit();
         }
 
@@ -57,7 +57,7 @@ namespace LOGIYGames.Abilities
 
             // Run timed modules before checking the strategy timeout, so a module
             // scheduled for the final frame is not skipped.
-            foreach (AbilityStateStrategyModuleRuntime module in _modules)
+            foreach (AbilityModuleRuntime module in _modules)
             {
                 module.Update();
             }
@@ -75,7 +75,7 @@ namespace LOGIYGames.Abilities
                 _animationExitTriggered = true;
             }
 
-            foreach (AbilityStateStrategyModuleRuntime module in _modules)
+            foreach (AbilityModuleRuntime module in _modules)
             {
                 module.OnAnimationEvent(eventName);
             }
@@ -103,14 +103,14 @@ namespace LOGIYGames.Abilities
         {
             if (nextDefinition == null)
             {
-                Context.StateMachine.Finish();
+                Context.StateMachine.Complete();
                 return;
             }
 
             AbilityStateStrategyRuntime nextStrategy = nextDefinition.Create(Context);
             if (nextStrategy == null)
             {
-                Context.StateMachine.Finish();
+                Context.StateMachine.Complete();
                 return;
             }
 

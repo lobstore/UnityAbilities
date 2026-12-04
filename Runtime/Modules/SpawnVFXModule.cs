@@ -9,27 +9,26 @@ namespace LOGIYGames.Abilities
         public GameObject prefab;
     }
     [Serializable]
-    public class AbilityStateStrategyVFXSpawnModuleData : AbilityStateStrategySpawnModuleData
+    public class SpawnVFXModuleData : AbilitySpawnModuleData
     {
         public VFXData vfxData;
     }
     [Serializable]
-    public sealed class SpawnVFXModuleDefinition : AbilityStateStrategyModuleDefinition
+    public sealed class SpawnVFXModuleDefinition : AbilityModuleDefinition
     {
         [SerializeField]
-        private AbilityStateStrategyVFXSpawnModuleData Data;
+        private SpawnVFXModuleData Data;
 
-        public override AbilityStateStrategyModuleRuntime Create(AbilityContext context)
+        public override AbilityModuleRuntime Create(AbilityContext context)
         {
             return new SpawnVFXModuleRuntime(context, Data);
         }
     }
-
-    public sealed class SpawnVFXModuleRuntime : AbilitySpawnStateStrategyModuleRuntime
+    public sealed class SpawnVFXModuleRuntime : SpawnGOAbilityModuleRuntime
     {
         VFXData _data;
 
-        public SpawnVFXModuleRuntime(AbilityContext context, AbilityStateStrategyVFXSpawnModuleData spawnData) : base(context, spawnData)
+        public SpawnVFXModuleRuntime(AbilityContext context, SpawnVFXModuleData spawnData) : base(context, spawnData)
         {
             _data = spawnData.vfxData;
         }
@@ -42,4 +41,5 @@ namespace LOGIYGames.Abilities
             return UnityEngine.Object.Instantiate(_data.prefab, point.Position, point.Rotation);
         }
     }
+
 }

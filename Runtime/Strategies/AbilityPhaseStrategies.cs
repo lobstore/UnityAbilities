@@ -101,7 +101,7 @@ namespace LOGIYGames.Abilities
 
         protected override void TransitionRules()
         {
-            Context.StateMachine.Finish();
+            Context.StateMachine.Complete();
         }
     }
 }

@@ -14,7 +14,7 @@ namespace LOGIYGames.Abilities
         [Min(0f)] public float maxDistance;
     }
     [Serializable]
-    public class AbilityStateStrategySFXSpawnModuleData : AbilityStateStrategySpawnModuleData
+    public class SpawnSFXModuleData : AbilitySpawnModuleData
     {
         public AudioData audioData = new()
         {
@@ -26,23 +26,22 @@ namespace LOGIYGames.Abilities
         };
     }
     [Serializable]
-    public sealed class SpawnSFXModuleDefinition : AbilityStateStrategyModuleDefinition
+    public sealed class SpawnSFXModuleDefinition : AbilityModuleDefinition
     {
 
         [SerializeField]
-        private AbilityStateStrategySFXSpawnModuleData Data;
+        private SpawnSFXModuleData Data;
 
-        public override AbilityStateStrategyModuleRuntime Create(AbilityContext context)
+        public override AbilityModuleRuntime Create(AbilityContext context)
         {
             return new SpawnSFXModuleRuntime(context, Data);
         }
     }
-
-    public sealed class SpawnSFXModuleRuntime : AbilitySpawnStateStrategyModuleRuntime
+    public sealed class SpawnSFXModuleRuntime : SpawnGOAbilityModuleRuntime
     {
         AudioData _data;
 
-        public SpawnSFXModuleRuntime(  AbilityContext context, AbilityStateStrategySFXSpawnModuleData spawnData) : base(context, spawnData)
+        public SpawnSFXModuleRuntime(  AbilityContext context, SpawnSFXModuleData spawnData) : base(context, spawnData)
         {
             _data = spawnData.audioData;
         }
