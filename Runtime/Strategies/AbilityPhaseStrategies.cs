@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using UnityEngine;
 
 namespace LOGIYGames.Abilities
 {
@@ -25,16 +27,38 @@ namespace LOGIYGames.Abilities
     [Serializable]
     public sealed class AbilityTargetingStateStrategyDefinition : AbilityStateStrategyDefinition
     {
+        [SerializeReference]
+        private List<AbilityTargetingStrategyDefinition> targetingStrategies = new List<AbilityTargetingStrategyDefinition>();
+
         public override AbilityStateStrategyRuntime Create(AbilityContext context)
         {
-            return new AbilityTargetingStateStrategyRuntime(data, context);
+            return new AbilityTargetingStateStrategyRuntime(data, context, targetingStrategies);
         }
     }
 
     public sealed class AbilityTargetingStateStrategyRuntime : AbilityStateStrategyRuntime
     {
-        public AbilityTargetingStateStrategyRuntime(AbilityStateStrategyData data, AbilityContext context)
-            : base(data, context) { }
+        private readonly List<AbilityTargetingStrategyDefinition> _targetingStrategies;
+
+        public AbilityTargetingStateStrategyRuntime(
+            AbilityStateStrategyData data,
+            AbilityContext context,
+            List<AbilityTargetingStrategyDefinition> targetingStrategies)
+            : base(data, context)
+        {
+            _targetingStrategies = targetingStrategies;
+        }
+
+        public override void Enter()
+        {
+            if (_targetingStrategies != null)
+            {
+                for (int i = 0; i < _targetingStrategies.Count; i++)
+                    _targetingStrategies[i]?.Apply(Context);
+            }
+
+            base.Enter();
+        }
 
         protected override void TransitionRules()
         {
