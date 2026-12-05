@@ -40,6 +40,9 @@ namespace LOGIYGames.Abilities
     {
         private readonly List<AbilityTargetingStrategyDefinition> _targetingStrategies;
 
+        public AbilityTargetingStateStrategyRuntime(AbilityStateStrategyData data, AbilityContext context)
+            : this(data, context, null) { }
+
         public AbilityTargetingStateStrategyRuntime(
             AbilityStateStrategyData data,
             AbilityContext context,
