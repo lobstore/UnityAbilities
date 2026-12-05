@@ -46,11 +46,31 @@ namespace LOGIYGames.Abilities
                     default:
                         break;
                 }
-    
+
             };
         }
 
+        /// <summary>
+        /// Start the ability using targeting data previously assigned to the context.
+        /// </summary>
         public bool TryStart(out string failMessage)
+        {
+            return TryStartInternal(default, false, out failMessage);
+        }
+
+        /// <summary>
+        /// Start the ability using values resolved by the input provider for this activation.
+        /// No camera lookup is performed by the ability runtime or targeting strategies.
+        /// </summary>
+        public bool TryStart(AbilityTargetingInputData targetingInputData, out string failMessage)
+        {
+            return TryStartInternal(targetingInputData, true, out failMessage);
+        }
+
+        private bool TryStartInternal(
+            AbilityTargetingInputData targetingInputData,
+            bool hasTargetingInputData,
+            out string failMessage)
         {
             failMessage = null;
 
@@ -75,7 +95,17 @@ namespace LOGIYGames.Abilities
             {
                 failMessage = "Warmup definition is null.";
                 return false;
-            }   
+            }
+
+            if (hasTargetingInputData)
+            {
+                _context.SetTargetingInputData(targetingInputData);
+                _context.SetTargetingData(new AbilityTargetingData());
+            }
+            else
+            {
+                _context.ClearTargetingInputData();
+            }
 
             AbilityStateStrategyRuntime warmup = warmupDefinition.Create(_context);
             if (warmup == null)
