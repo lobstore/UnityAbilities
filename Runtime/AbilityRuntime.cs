@@ -1,5 +1,4 @@
 using LOGIYGames.Timers;
-using System;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -23,30 +22,29 @@ namespace LOGIYGames.Abilities
         public AbilityStateMachine StateMachine => _stateMachine;
 
         public AbilityRuntime(AbilityDefinition definition, GameObject owner)
+            : this(definition, owner, null)
+        {
+        }
+
+        public AbilityRuntime(
+            AbilityDefinition definition,
+            GameObject owner,
+            IAbilityInputProvider inputProvider)
         {
             _stateMachine = new AbilityStateMachine();
-            _context = new AbilityContext(definition, owner, _stateMachine);
+            _context = new AbilityContext(definition, owner, _stateMachine, null, inputProvider);
             Data = _context.AbilityDefinition.AbilityData;
 
             CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
-            StateMachine.Ended += (reason) =>
+            StateMachine.Ended += reason =>
             {
                 switch (reason)
                 {
                     case AbilityEndReason.Completed:
-                        StartCooldown();
-                        break;
-                    case AbilityEndReason.Canceled:
-                        break;
                     case AbilityEndReason.Interrupted:
                         StartCooldown();
                         break;
-                    case AbilityEndReason.Failed:
-                        break;
-                    default:
-                        break;
                 }
-    
             };
         }
 
@@ -75,7 +73,7 @@ namespace LOGIYGames.Abilities
             {
                 failMessage = "Warmup definition is null.";
                 return false;
-            }   
+            }
 
             AbilityStateStrategyRuntime warmup = warmupDefinition.Create(_context);
             if (warmup == null)
@@ -88,37 +86,20 @@ namespace LOGIYGames.Abilities
             return true;
         }
 
-        /// <summary>Advance the active abilityDefinition state. Call once per frame.</summary>
-        public void Update()
-        {
-            StateMachine.Update();
-        }
+        public void Update() => StateMachine.Update();
 
-        /// <summary>Forward an animation event from the caster's Animator.</summary>
-        public void OnAnimationEvent(string eventName)
-        {
+        public void OnAnimationEvent(string eventName) =>
             StateMachine.OnAnimationEvent(eventName);
-        }
 
-        public void SetEnabled(bool isEnabled)
-        {
-            IsEnabled = isEnabled;
-        }
+        public void SetEnabled(bool isEnabled) => IsEnabled = isEnabled;
 
-        public void StartCooldown()
-        {
-            CooldownTimer.Start();
-        }
+        public void SetInputProvider(IAbilityInputProvider inputProvider) =>
+            _context.SetInputProvider(inputProvider);
 
-        public void StopCooldown()
-        {
-            CooldownTimer.Stop();
-        }
+        public void StartCooldown() => CooldownTimer.Start();
 
-        public bool TryCancel()
-        {
-            return StateMachine.TryCancel();
-        }
+        public void StopCooldown() => CooldownTimer.Stop();
 
+        public bool TryCancel() => StateMachine.TryCancel();
     }
 }
