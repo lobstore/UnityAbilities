@@ -9,9 +9,9 @@ namespace LOGIYGames.Abilities
 
         [SerializeReference] public AbilityWarmupStateStrategyDefinition Warmup = new();
         [SerializeReference] public AbilityTargetingStateStrategyDefinition Targeting = new();
+        [SerializeReference] public AbilityTargetingStrategyDefinition TargetingStrategy = new SelfTargetingDefinition();
         [SerializeReference] public AbilityCastingStateStrategyDefinition Casting = new();
         [SerializeReference] public AbilityReleaseStateStrategyDefinition Release = new();
         [SerializeReference] public AbilityFinalizeStateStrategyDefinition Finalize = new();
-
     }
 }
