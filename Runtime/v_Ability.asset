@@ -26,14 +26,7 @@ MonoBehaviour:
       CanBeCanceled: 0
       CanBeInterrupted: 0
       Modules: []
-  targeting:
-    data:
-      ExitType: 0
-      Duration: 0
-      AnimationExitEvent: 
-      CanBeCanceled: 0
-      CanBeInterrupted: 0
-      Modules: []
+  targeting: {rid: 0}
   casting:
     data:
       ExitType: 0

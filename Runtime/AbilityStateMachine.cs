@@ -9,6 +9,7 @@ namespace LOGIYGames.Abilities
         Interrupted,
         Failed
     }
+
     public sealed class AbilityStateMachine
     {
         private AbilityState _currentState;
@@ -43,6 +44,7 @@ namespace LOGIYGames.Abilities
                 return false;
 
             Interrupt();
+            ChangeState(nextState);
             return true;
         }
 
@@ -60,8 +62,6 @@ namespace LOGIYGames.Abilities
 
         public void Update()
         {
-            // A local snapshot makes the update safe when the strategy changes
-            // the active state during its own Update call.
             AbilityState state = _currentState;
             state?.Update();
         }
@@ -73,15 +73,20 @@ namespace LOGIYGames.Abilities
 
         public void Complete()
         {
-            if (_currentState == null)
-                return;
-
-            AbilityState previousState = _currentState;
-            _currentState = null;
-            previousState.Exit();
-            Ended?.Invoke(AbilityEndReason.Completed);
+            EndCurrentState(AbilityEndReason.Completed);
         }
+
         public void Interrupt()
+        {
+            EndCurrentState(AbilityEndReason.Interrupted);
+        }
+
+        public void Fail()
+        {
+            EndCurrentState(AbilityEndReason.Failed);
+        }
+
+        private void EndCurrentState(AbilityEndReason reason)
         {
             if (_currentState == null)
                 return;
@@ -89,7 +94,7 @@ namespace LOGIYGames.Abilities
             AbilityState previousState = _currentState;
             _currentState = null;
             previousState.Exit();
-            Ended?.Invoke(AbilityEndReason.Interrupted);
+            Ended?.Invoke(reason);
         }
     }
 }

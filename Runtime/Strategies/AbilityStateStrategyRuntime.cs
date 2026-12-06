@@ -15,14 +15,14 @@ namespace LOGIYGames.Abilities
 
         protected AbilityStateStrategyRuntime(AbilityStateData data, AbilityContext context)
         {
-            Data = data;
+            Data = data ?? new AbilityStateData();
             Context = context;
-            DurationTimer = new CountdownTimer(data.Duration);
+            DurationTimer = new CountdownTimer(Data.Duration);
 
-            if (data.Modules == null)
+            if (Data.Modules == null)
                 return;
 
-            foreach (ModuleDefinition moduleDefinition in data.Modules)
+            foreach (ModuleDefinition moduleDefinition in Data.Modules)
             {
                 if (moduleDefinition == null)
                     continue;
@@ -65,7 +65,6 @@ namespace LOGIYGames.Abilities
 
         public virtual void OnAnimationEvent(string eventName)
         {
-
             if (Data.ExitType == AbilityStateData.AbilityStateStrategyExitType.OnAnimationEvent &&
                 eventName == Data.AnimationExitEvent)
             {
