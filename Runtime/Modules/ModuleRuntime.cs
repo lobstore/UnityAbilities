@@ -2,7 +2,7 @@ using LOGIYGames.Timers;
 
 namespace LOGIYGames.Abilities
 {
-    public abstract class AbilityModuleRuntime
+    public abstract class ModuleRuntime
     {
         private readonly AbilityStateStrategyModuleTriggerData _data;
         private bool _executed;
@@ -10,7 +10,7 @@ namespace LOGIYGames.Abilities
         protected StopwatchTimer Timer { get; }
         protected AbilityContext Context { get; }
 
-        protected AbilityModuleRuntime(AbilityContext context, AbilityModuleData data)
+        protected ModuleRuntime(AbilityContext context, ModuleData data)
         {
             _data = data.triggerData;
             Context = context;

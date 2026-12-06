@@ -9,22 +9,22 @@ namespace LOGIYGames.Abilities
         public GameObject prefab;
     }
     [Serializable]
-    public class SpawnVFXModuleData : AbilitySpawnModuleData
+    public class SpawnVFXModuleData : SpawnModuleData
     {
         public VFXData vfxData;
     }
     [Serializable]
-    public sealed class SpawnVFXModuleDefinition : AbilityModuleDefinition
+    public sealed class SpawnVFXModuleDefinition : ModuleDefinition
     {
         [SerializeField]
         private SpawnVFXModuleData Data;
 
-        public override AbilityModuleRuntime Create(AbilityContext context)
+        public override ModuleRuntime Create(AbilityContext context)
         {
             return new SpawnVFXModuleRuntime(context, Data);
         }
     }
-    public sealed class SpawnVFXModuleRuntime : SpawnGOAbilityModuleRuntime
+    public sealed class SpawnVFXModuleRuntime : SpawnGOModuleRuntime
     {
         VFXData _data;
 

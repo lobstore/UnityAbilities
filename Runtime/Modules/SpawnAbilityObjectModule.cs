@@ -9,29 +9,25 @@ namespace LOGIYGames.Abilities
         public GameObject prefab;
     }
     [Serializable]
-    public class AbilityObjectSpawnModuleDefinition : AbilityModuleDefinition
+    public class AbilityObjectSpawnModuleDefinition : ModuleDefinition
     {
         [SerializeField] AbilityObjectSpawnModuleData data;
-        public override AbilityModuleRuntime Create(AbilityContext context)
+        public override ModuleRuntime Create(AbilityContext context)
         {
             return new SpawnAbilityObjectRuntime(context, data);
         }
     }
     [Serializable]
-    public class AbilityObjectSpawnModuleData : AbilitySpawnModuleData
+    public class AbilityObjectSpawnModuleData : SpawnModuleData
     {
         public AbilityObjectSpawnData abilityObjectData;
     }
-    public sealed class SpawnAbilityObjectRuntime : SpawnGOAbilityModuleRuntime
+    public sealed class SpawnAbilityObjectRuntime : SpawnGOModuleRuntime
     {
         AbilityObjectSpawnData _data;
         public SpawnAbilityObjectRuntime(AbilityContext context, AbilityObjectSpawnModuleData spawnData) : base(context, spawnData)
         {
             _data = spawnData.abilityObjectData;
-            if (_data.prefab.GetComponent<AbilityObject>() == null)
-            {
-                Debug.Log("AbilityObject Prefab doesnt have AbilityObject Script");
-            }
         }
 
         protected override GameObject CreateSpawnedObject(SpawnPoint point)

@@ -4,10 +4,10 @@ using UnityEngine;
 namespace LOGIYGames.Abilities
 {
     [Serializable]
-    public struct AbilitySpawnData
+    public struct SpawnData
     {
-        public AbilitySpawnPointType SpawnPoint;
-        public AbilitySpawnTargetMode TargetMode;
+        public SpawnPointType SpawnPoint;
+        public SpawnTargetMode TargetMode;
 
         [Tooltip("Parent the spawned object to the selected spawn transform. For Position, the caster transform is used as the parent when available.")]
         public bool ParentToSpawnPoint;
@@ -21,35 +21,35 @@ namespace LOGIYGames.Abilities
         [Tooltip("Scale applied to the spawned object.")]
         public Vector3 Scale;
 
-        public AbilitySpawnLifetimeType LifetimeType;
+        public SpawnLifetimeType LifetimeType;
 
         [Min(0f)]
         [Tooltip("Used only when Lifetime Type is Detached. A value of zero destroys the object at the end of the current frame.")]
         public float Lifetime;
 
-        public enum AbilitySpawnPointType
+        public enum SpawnPointType
         {
             Position,
             Target,
             Caster
         }
 
-        public enum AbilitySpawnTargetMode
+        public enum SpawnTargetMode
         {
             FirstTarget,
             AllTargets
         }
 
-        public enum AbilitySpawnLifetimeType
+        public enum SpawnLifetimeType
         {
             Detached,
             StateExit
         }
     }
     [Serializable]
-    public class AbilitySpawnModuleData : AbilityModuleData
+    public class SpawnModuleData : ModuleData
     {
-        public AbilitySpawnData SpawnData = new AbilitySpawnData()
+        public SpawnData SpawnData = new SpawnData()
         {
             Scale = Vector3.one,
             Lifetime = 2f

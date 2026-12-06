@@ -16,12 +16,12 @@ namespace LOGIYGames.Abilities
             Transform = transform;
         }
     }
-    public abstract class SpawnGOAbilityModuleRuntime : AbilityModuleRuntime
+    public abstract class SpawnGOModuleRuntime : ModuleRuntime
     {
-        private readonly AbilitySpawnData _spawnData;
+        private readonly SpawnData _spawnData;
         private readonly List<GameObject> _stateExitObjects = new List<GameObject>();
 
-        protected SpawnGOAbilityModuleRuntime(AbilityContext context, AbilitySpawnModuleData spawnData) : base(context, spawnData)
+        protected SpawnGOModuleRuntime(AbilityContext context, SpawnModuleData spawnData) : base(context, spawnData)
         {
             _spawnData = spawnData.SpawnData;
         }
@@ -60,7 +60,7 @@ namespace LOGIYGames.Abilities
 
             switch (_spawnData.SpawnPoint)
             {
-                case AbilitySpawnData.AbilitySpawnPointType.Position:
+                case SpawnData.SpawnPointType.Position:
                     {
                         if (targetingData == null)
                             break;
@@ -72,7 +72,7 @@ namespace LOGIYGames.Abilities
                         break;
                     }
 
-                case AbilitySpawnData.AbilitySpawnPointType.Caster:
+                case SpawnData.SpawnPointType.Caster:
                     if (casterTransform != null)
                     {
                         result.Add(new SpawnPoint(
@@ -82,13 +82,13 @@ namespace LOGIYGames.Abilities
                     }
                     break;
 
-                case AbilitySpawnData.AbilitySpawnPointType.Target:
+                case SpawnData.SpawnPointType.Target:
                     if (targetingData == null)
                         break;
                     if (targetingData.Targets == null || targetingData.Targets.Count == 0)
                         break;
 
-                    if (_spawnData.TargetMode == AbilitySpawnData.AbilitySpawnTargetMode.FirstTarget)
+                    if (_spawnData.TargetMode == SpawnData.SpawnTargetMode.FirstTarget)
                     {
                         AddTargetPoint(result, targetingData.Targets[0]);
                     }
@@ -103,7 +103,7 @@ namespace LOGIYGames.Abilities
             return result;
         }
 
-        private static void AddTargetPoint(List<SpawnPoint> points, GameObject target)
+        private void AddTargetPoint(List<SpawnPoint> points, GameObject target)
         {
             if (target == null)
                 return;
@@ -143,7 +143,7 @@ namespace LOGIYGames.Abilities
 
         private void RegisterLifetime(GameObject instance)
         {
-            if (_spawnData.LifetimeType == AbilitySpawnData.AbilitySpawnLifetimeType.StateExit)
+            if (_spawnData.LifetimeType == SpawnData.SpawnLifetimeType.StateExit)
             {
                 _stateExitObjects.Add(instance);
                 return;

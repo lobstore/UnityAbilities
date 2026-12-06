@@ -19,6 +19,7 @@ namespace LOGIYGames.Abilities
         public bool IsRunning => _currentState != null;
         public bool CanBeCanceled => _currentState != null && _currentState.CanBeCanceled;
         public bool CanBeInterrupted => _currentState != null && _currentState.CanBeInterrupted;
+        public bool BlockMovement => _currentState != null && _currentState.BlockMovement;
 
         public void ChangeState(AbilityState newState)
         {

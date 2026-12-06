@@ -1,17 +1,28 @@
+using Alchemy.Inspector;
 using UnityEngine;
-
 namespace LOGIYGames.Abilities
 {
     [CreateAssetMenu(fileName = "_Ability", menuName = "LOGIYGames/Abilities/Ability")]
-    public sealed class AbilityDefinition : ScriptableObject
+    public class AbilityDefinition : ScriptableObject
     {
+        [Title("Data")]
         public AbilityData AbilityData;
 
-        [SerializeReference] public AbilityWarmupStateStrategyDefinition Warmup = new();
-        [SerializeReference] public AbilityTargetingStateStrategyDefinition Targeting = new();
-        [SerializeReference] public AbilityCastingStateStrategyDefinition Casting = new();
-        [SerializeReference] public AbilityReleaseStateStrategyDefinition Release = new();
-        [SerializeReference] public AbilityFinalizeStateStrategyDefinition Finalize = new();
+        [TabGroup("Phases", nameof(Warmup))]
+        [SerializeField] private AbilityWarmupStateStrategyFactory warmup;
+        public AbilityWarmupStateStrategyFactory Warmup => warmup;
+        [TabGroup("Phases", nameof(Targeting))]
+        [SerializeField] private AbilityTargetingFactory targeting;
+        public AbilityTargetingFactory Targeting => targeting;
+        [TabGroup("Phases", nameof(Casting))]
+        [SerializeField] private AbilityCastingStateStrategyFactory casting;
+        public AbilityCastingStateStrategyFactory Casting => casting;
+        [TabGroup("Phases", nameof(Release))]
+        [SerializeField] private AbilityReleaseStateStrategyFactory release;
+        public AbilityReleaseStateStrategyFactory Release => release;
+        [TabGroup("Phases", nameof(Finalize))]
+        [SerializeField] private AbilityFinalizeStateStrategyFactory finalize;
+        public AbilityFinalizeStateStrategyFactory Finalize => finalize;
 
     }
 }

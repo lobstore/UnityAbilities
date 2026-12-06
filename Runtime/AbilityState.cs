@@ -18,5 +18,6 @@ namespace LOGIYGames.Abilities
 
         public bool CanBeCanceled => Strategy.CanBeCanceled();
         public bool CanBeInterrupted => Strategy.CanBeInterrupted();
+        public bool BlockMovement => Strategy.BlockMovement();
     }
 }

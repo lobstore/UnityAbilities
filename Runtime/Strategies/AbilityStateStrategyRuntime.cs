@@ -1,19 +1,19 @@
-using System.Collections.Generic;
 using LOGIYGames.Timers;
+using System.Collections.Generic;
 
 namespace LOGIYGames.Abilities
 {
     public abstract class AbilityStateStrategyRuntime
     {
-        private readonly List<AbilityModuleRuntime> _modules = new List<AbilityModuleRuntime>();
+        private readonly List<ModuleRuntime> _modules = new List<ModuleRuntime>();
 
         private bool _animationExitTriggered;
 
-        protected AbilityStateStrategyData Data { get; }
+        protected AbilityStateData Data { get; }
         protected AbilityContext Context { get; }
         public CountdownTimer DurationTimer { get; }
 
-        protected AbilityStateStrategyRuntime(AbilityStateStrategyData data, AbilityContext context)
+        protected AbilityStateStrategyRuntime(AbilityStateData data, AbilityContext context)
         {
             Data = data;
             Context = context;
@@ -22,12 +22,12 @@ namespace LOGIYGames.Abilities
             if (data.Modules == null)
                 return;
 
-            foreach (AbilityModuleDefinition moduleDefinition in data.Modules)
+            foreach (ModuleDefinition moduleDefinition in data.Modules)
             {
                 if (moduleDefinition == null)
                     continue;
 
-                AbilityModuleRuntime module = moduleDefinition.Create(context);
+                ModuleRuntime module = moduleDefinition.Create(context);
                 if (module != null)
                     _modules.Add(module);
             }
@@ -38,7 +38,7 @@ namespace LOGIYGames.Abilities
             _animationExitTriggered = false;
             DurationTimer.Start();
 
-            foreach (AbilityModuleRuntime module in _modules)
+            foreach (ModuleRuntime module in _modules)
             {
                 module.Enter();
             }
@@ -48,16 +48,13 @@ namespace LOGIYGames.Abilities
         {
             DurationTimer.Stop();
 
-            foreach (AbilityModuleRuntime module in _modules)
+            foreach (ModuleRuntime module in _modules)
                 module.Exit();
         }
 
         public virtual void Update()
         {
-
-            // Run timed modules before checking the strategy timeout, so a module
-            // scheduled for the final frame is not skipped.
-            foreach (AbilityModuleRuntime module in _modules)
+            foreach (ModuleRuntime module in _modules)
             {
                 module.Update();
             }
@@ -69,13 +66,13 @@ namespace LOGIYGames.Abilities
         public virtual void OnAnimationEvent(string eventName)
         {
 
-            if (Data.ExitType == AbilityStateStrategyData.AbilityStateStrategyExitType.OnAnimationEvent &&
+            if (Data.ExitType == AbilityStateData.AbilityStateStrategyExitType.OnAnimationEvent &&
                 eventName == Data.AnimationExitEvent)
             {
                 _animationExitTriggered = true;
             }
 
-            foreach (AbilityModuleRuntime module in _modules)
+            foreach (ModuleRuntime module in _modules)
             {
                 module.OnAnimationEvent(eventName);
             }
@@ -85,21 +82,24 @@ namespace LOGIYGames.Abilities
         {
             switch (Data.ExitType)
             {
-                case AbilityStateStrategyData.AbilityStateStrategyExitType.OnTime:
+                case AbilityStateData.AbilityStateStrategyExitType.OnTime:
                     return DurationTimer.IsFinished;
-
-                case AbilityStateStrategyData.AbilityStateStrategyExitType.OnAnimationEvent:
+                case AbilityStateData.AbilityStateStrategyExitType.OnAnimationEvent:
                     return _animationExitTriggered;
-
+                case AbilityStateData.AbilityStateStrategyExitType.Custom:
+                    return CustomExitRules();
                 default:
                     return false;
             }
         }
 
+        protected virtual bool CustomExitRules() { return false; }
+
         public virtual bool CanBeInterrupted() => Data.CanBeInterrupted;
         public virtual bool CanBeCanceled() => Data.CanBeCanceled;
+        public virtual bool BlockMovement() => Data.BlockMovement;
 
-        protected void TransitionTo(AbilityStateStrategyDefinition nextDefinition)
+        protected void TransitionTo(AbilityStateStrategyFactory nextDefinition)
         {
             if (nextDefinition == null)
             {

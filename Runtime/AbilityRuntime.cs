@@ -13,14 +13,11 @@ namespace LOGIYGames.Abilities
         public AbilityData Data { get; }
         public CountdownTimer CooldownTimer { get; }
         public bool IsEnabled { get; private set; } = true;
-        public bool IsRunning => StateMachine.IsRunning;
+        public bool IsRunning => _stateMachine.IsRunning;
         public bool IsOnCooldown => CooldownTimer.IsRunning;
 
         private readonly AbilityContext _context;
-        public AbilityContext Context => _context;
-
         public AbilityStateMachine _stateMachine;
-        public AbilityStateMachine StateMachine => _stateMachine;
 
         public AbilityRuntime(AbilityDefinition definition, GameObject owner)
         {
@@ -29,7 +26,7 @@ namespace LOGIYGames.Abilities
             Data = _context.AbilityDefinition.AbilityData;
 
             CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
-            StateMachine.Ended += (reason) =>
+            _stateMachine.Ended += (reason) =>
             {
                 switch (reason)
                 {
@@ -70,7 +67,7 @@ namespace LOGIYGames.Abilities
                 return false;
             }
 
-            AbilityStateStrategyDefinition warmupDefinition = _context.AbilityDefinition.Warmup;
+            AbilityStateStrategyFactory warmupDefinition = _context.AbilityDefinition.Warmup;
             if (warmupDefinition == null)
             {
                 failMessage = "Warmup definition is null.";
@@ -84,20 +81,20 @@ namespace LOGIYGames.Abilities
                 return false;
             }
 
-            StateMachine.ChangeState(new AbilityState(warmup));
+            _stateMachine.ChangeState(new AbilityState(warmup));
             return true;
         }
 
         /// <summary>Advance the active abilityDefinition state. Call once per frame.</summary>
         public void Update()
         {
-            StateMachine.Update();
+            _stateMachine.Update();
         }
 
         /// <summary>Forward an animation event from the caster's Animator.</summary>
         public void OnAnimationEvent(string eventName)
         {
-            StateMachine.OnAnimationEvent(eventName);
+            _stateMachine.OnAnimationEvent(eventName);
         }
 
         public void SetEnabled(bool isEnabled)
@@ -117,7 +114,7 @@ namespace LOGIYGames.Abilities
 
         public bool TryCancel()
         {
-            return StateMachine.TryCancel();
+            return _stateMachine.TryCancel();
         }
 
     }

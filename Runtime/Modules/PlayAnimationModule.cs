@@ -22,7 +22,7 @@ namespace LOGIYGames.Abilities
     }
     
     [Serializable]
-    public class PlayAnimationModuleData : AbilityModuleData
+    public class PlayAnimationModuleData : ModuleData
     {
         public AnimationData animationData = new AnimationData
         {
@@ -32,16 +32,16 @@ namespace LOGIYGames.Abilities
         };
     }
     [Serializable]
-    public sealed class PlayAnimationModuleDefinition : AbilityModuleDefinition
+    public sealed class PlayAnimationModuleDefinition : ModuleDefinition
     {
         [SerializeField] private PlayAnimationModuleData Data;
 
-        public override AbilityModuleRuntime Create(AbilityContext context)
+        public override ModuleRuntime Create(AbilityContext context)
         {
             return new PlayAnimationModuleRuntime(context, Data);
         }
     }
-    public sealed class PlayAnimationModuleRuntime : AbilityModuleRuntime
+    public sealed class PlayAnimationModuleRuntime : ModuleRuntime
     {
         private readonly AnimationData _animationData;
         private Animator _animator;
