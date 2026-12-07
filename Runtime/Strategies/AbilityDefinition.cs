@@ -9,20 +9,20 @@ namespace LOGIYGames.Abilities
         public AbilityData AbilityData;
 
         [TabGroup("Phases", nameof(Warmup))]
-        [SerializeField] private AbilityWarmupStateStrategyFactory warmup;
-        public AbilityWarmupStateStrategyFactory Warmup => warmup;
+        [SerializeField] private AbilityWarmupFactory warmup;
+        public AbilityWarmupFactory Warmup => warmup;
         [TabGroup("Phases", nameof(Targeting))]
         [SerializeField] private AbilityTargetingFactory targeting;
         public AbilityTargetingFactory Targeting => targeting;
         [TabGroup("Phases", nameof(Casting))]
-        [SerializeField] private AbilityCastingStateStrategyFactory casting;
-        public AbilityCastingStateStrategyFactory Casting => casting;
+        [SerializeField] private AbilityCastingFactory casting;
+        public AbilityCastingFactory Casting => casting;
         [TabGroup("Phases", nameof(Release))]
-        [SerializeField] private AbilityReleaseStateStrategyFactory release;
-        public AbilityReleaseStateStrategyFactory Release => release;
+        [SerializeField] private AbilityReleaseFactory release;
+        public AbilityReleaseFactory Release => release;
         [TabGroup("Phases", nameof(Finalize))]
-        [SerializeField] private AbilityFinalizeStateStrategyFactory finalize;
-        public AbilityFinalizeStateStrategyFactory Finalize => finalize;
+        [SerializeField] private AbilityFinalizeFactory finalize;
+        public AbilityFinalizeFactory Finalize => finalize;
 
     }
 }

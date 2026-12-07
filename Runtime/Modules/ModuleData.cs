@@ -1,3 +1,4 @@
+using Alchemy.Inspector;
 using System;
 using UnityEngine;
 using UnityEngine.Serialization;
@@ -5,14 +6,14 @@ using UnityEngine.Serialization;
 namespace LOGIYGames.Abilities
 {
     [Serializable]
-    public struct AbilityStateStrategyModuleTriggerData
+    public class AbilityStateStrategyModuleTriggerData
     {
         public AbilityStateStrategyModuleTrigger TriggerType;
 
         [FormerlySerializedAs("triggerTime")]
-        [Min(0f)] public float TriggerTime;
+        [ShowIf(nameof(IsTimeTrigger))] [Min(0f)] public float TriggerTime;
 
-        public string AnimationEventName;
+        [ShowIf(nameof(IsAnimationEventTrigger))] public string AnimationEventName;
 
         public enum AbilityStateStrategyModuleTrigger
         {
@@ -21,6 +22,8 @@ namespace LOGIYGames.Abilities
             OnTime,
             OnAnimationEvent
         }
+        private bool IsTimeTrigger() => TriggerType == AbilityStateStrategyModuleTrigger.OnTime;
+        private bool IsAnimationEventTrigger() => TriggerType == AbilityStateStrategyModuleTrigger.OnAnimationEvent;
     }
     [Serializable]
     public class ModuleData

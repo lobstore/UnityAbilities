@@ -25,7 +25,9 @@ MonoBehaviour:
       AnimationExitEvent: 
       CanBeCanceled: 0
       CanBeInterrupted: 0
-      Modules: []
+      BlockMovement: 0
+      Modules:
+      - rid: 1625285041363878640
   targeting:
     data:
       ExitType: 0
@@ -33,6 +35,7 @@ MonoBehaviour:
       AnimationExitEvent: 
       CanBeCanceled: 0
       CanBeInterrupted: 0
+      BlockMovement: 0
       Modules: []
   casting:
     data:
@@ -41,7 +44,9 @@ MonoBehaviour:
       AnimationExitEvent: 
       CanBeCanceled: 0
       CanBeInterrupted: 0
-      Modules: []
+      BlockMovement: 0
+      Modules:
+      - rid: 1625285041363878639
   release:
     data:
       ExitType: 0
@@ -49,6 +54,7 @@ MonoBehaviour:
       AnimationExitEvent: 
       CanBeCanceled: 0
       CanBeInterrupted: 0
+      BlockMovement: 0
       Modules: []
   finalize:
     data:
@@ -57,7 +63,42 @@ MonoBehaviour:
       AnimationExitEvent: 
       CanBeCanceled: 0
       CanBeInterrupted: 0
+      BlockMovement: 0
       Modules: []
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 1625285041363878639
+      type: {class: AbilityObjectSpawnModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
+      data:
+        data:
+          triggerData:
+            TriggerType: 0
+            TriggerTime: 0
+            AnimationEventName: 
+          SpawnData:
+            SpawnPoint: 2
+            TargetMode: 0
+            RotationMode: 0
+            ParentToSpawnPoint: 0
+            LocalPositionOffset: {x: 0, y: 0, z: 0}
+            LocalRotationOffset: {x: 0, y: 0, z: 0}
+            Scale: {x: 1, y: 1, z: 1}
+            LifetimeType: 0
+            Lifetime: 5
+          abilityObjectData:
+            prefab: {fileID: 3951145156344681812, guid: fae3d461e6db97940b7cbe10d09db17c, type: 3}
+    - rid: 1625285041363878640
+      type: {class: PlayAnimationModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
+      data:
+        Data:
+          triggerData:
+            TriggerType: 0
+            TriggerTime: 0
+            AnimationEventName: 
+          animationData:
+            AnimationName: Ability1
+            TransitionTime: 0.1
+            ApplyRootMotion: 0
+            MotionSpeed: 1
+            Layer: 0

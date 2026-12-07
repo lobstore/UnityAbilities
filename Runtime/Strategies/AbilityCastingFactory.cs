@@ -4,12 +4,12 @@ using UnityEngine;
 namespace LOGIYGames.Abilities
 {
     [Serializable]
-    public sealed class AbilityReleaseStateStrategyFactory : AbilityStateStrategyFactory
+    public sealed class AbilityCastingFactory : AbilityStateStrategyFactory
     {
         [SerializeField] private AbilityStateData data;
         public override AbilityStateStrategyRuntime Create(AbilityContext context)
         {
-            return new AbilityReleaseRuntime(data, context);
+            return new AbilityCastingRuntime(data, context);
         }
     }
 }

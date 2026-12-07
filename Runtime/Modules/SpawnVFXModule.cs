@@ -1,3 +1,4 @@
+using Alchemy.Inspector;
 using System;
 using UnityEngine;
 
@@ -6,7 +7,7 @@ namespace LOGIYGames.Abilities
     [Serializable]
     public struct VFXData
     {
-        public GameObject prefab;
+       [AssetsOnly] public GameObject prefab;
     }
     [Serializable]
     public class SpawnVFXModuleData : SpawnModuleData

@@ -37,7 +37,6 @@ namespace LOGIYGames.Abilities
     public class AbilityTargetingData
     {
         public Vector3 Position;
-        public Vector3 Direction;
         public List<GameObject> Targets;
     }
 

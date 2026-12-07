@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UIElements;
 namespace LOGIYGames.Abilities
 {
 
@@ -55,52 +56,97 @@ namespace LOGIYGames.Abilities
         private List<SpawnPoint> ResolveSpawnPoints()
         {
             List<SpawnPoint> result = new List<SpawnPoint>();
-            Transform casterTransform = Context.Caster != null ? Context.Caster.transform : null;
-            AbilityTargetingData targetingData = Context.TargetingData;
 
             switch (_spawnData.SpawnPoint)
             {
                 case SpawnData.SpawnPointType.Position:
                     {
-                        if (targetingData == null)
-                            break;
-                        Quaternion rotation = casterTransform != null ? casterTransform.rotation : Quaternion.identity;
-                        if (targetingData.Direction.sqrMagnitude > 0.0001f)
-                            rotation = Quaternion.LookRotation(targetingData.Direction.normalized);
+                  
+                        Vector3 position = Context.Caster.transform.position;
+                        Quaternion rotation = GetSpawnRotation();
+                        Transform transform = null;
+                        if (Context.TargetingData == null)
+                        {
+                            Debug.LogError("Context.TargetingData = null, Spawn Position fallback to caster position");
+                        }
+                        else
+                        {
+                            position = Context.TargetingData.Position;
+                        }
 
-                        result.Add(new SpawnPoint(targetingData.Position, rotation, null));
+                        result.Add(new SpawnPoint(position, rotation, transform));
                         break;
                     }
 
                 case SpawnData.SpawnPointType.Caster:
-                    if (casterTransform != null)
                     {
+                        Vector3 position = Context.Caster.transform.position;
+                        Transform transform = Context.Caster.transform;
+                        Quaternion rotation = GetSpawnRotation();
+
                         result.Add(new SpawnPoint(
-                            casterTransform.position,
-                            casterTransform.rotation,
-                            casterTransform));
+                                position,
+                                rotation,
+                                transform));
+                        break;
                     }
-                    break;
-
                 case SpawnData.SpawnPointType.Target:
-                    if (targetingData == null)
-                        break;
-                    if (targetingData.Targets == null || targetingData.Targets.Count == 0)
-                        break;
+                    {
+                        if (Context.TargetingData == null)
+                        {
+                            Debug.LogWarning("Targets not found, Object cannot be spawned");
+                            break;
+                        }
+                        if (Context.TargetingData.Targets == null )
+                        {
+                            Debug.LogWarning("Targets not found, Object cannot be spawned");
+                            break;
+                        }
+                        if (Context.TargetingData.Targets.Count == 0)
+                        {
+                            Debug.LogWarning("Targets not found, Object cannot be spawned");
+                            break;
+                        }
 
-                    if (_spawnData.TargetMode == SpawnData.SpawnTargetMode.FirstTarget)
-                    {
-                        AddTargetPoint(result, targetingData.Targets[0]);
+                        if (_spawnData.TargetMode == SpawnData.SpawnTargetMode.FirstTarget)
+                        {
+                            AddTargetPoint(result, Context.TargetingData.Targets[0]);
+                        }
+                        else
+                        {
+                            for (int i = 0; i < Context.TargetingData.Targets.Count; i++)
+                                AddTargetPoint(result, Context.TargetingData.Targets[i]);
+                        }
+                        break;
                     }
-                    else
-                    {
-                        for (int i = 0; i < targetingData.Targets.Count; i++)
-                            AddTargetPoint(result, targetingData.Targets[i]);
-                    }
-                    break;
             }
 
             return result;
+        }
+
+        private Quaternion GetSpawnRotation()
+        {
+            Quaternion rotation = Context.Caster.transform.rotation;
+            switch (_spawnData.RotationMode)
+            {
+                case SpawnData.SpawnRotationMode.CasterForward:
+                    rotation = Quaternion.LookRotation(Context.Caster.transform.forward);
+                    break;
+                case SpawnData.SpawnRotationMode.FromCastrerToPosition:
+                    if (Context.TargetingData == null)
+                    {
+                        Debug.LogError("Context.TargetingData = null, Spawn Rotation fallback to caster rotation");
+                        return rotation;
+                    }
+                    Vector3 direction = Context.TargetingData.Position - Context.Caster.transform.position;
+                    if (direction.sqrMagnitude > 0f)
+                        rotation = Quaternion.LookRotation(direction.normalized);
+                    break;
+                default:
+                    break;
+            }
+
+            return rotation;
         }
 
         private void AddTargetPoint(List<SpawnPoint> points, GameObject target)
@@ -143,7 +189,7 @@ namespace LOGIYGames.Abilities
 
         private void RegisterLifetime(GameObject instance)
         {
-            if (_spawnData.LifetimeType == SpawnData.SpawnLifetimeType.StateExit)
+            if (_spawnData.LifetimeType == SpawnData.SpawnLifetimeType.State)
             {
                 _stateExitObjects.Add(instance);
                 return;
