@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace LOGIYGames.Abilities
 {
     public class AbilityObject : MonoBehaviour
     {
+        public UnityEvent Collided = new();
         [SerializeReference] private List<AbilityObjectModuleDefinition> ModuleFactories = new();
         private List<AbilityObjectModuleRuntime> _modules = new();
         public void Initialize(AbilityContext context)
@@ -30,6 +32,7 @@ namespace LOGIYGames.Abilities
         }
         private void OnTriggerEnter(Collider other)
         {
+            Collided.Invoke();
             foreach (var item in _modules)
             {
                 item.OnTriggerEnter(other);

@@ -164,8 +164,8 @@ namespace LOGIYGames.Abilities
         private void ApplySpawnTransform(Transform spawnedTransform, SpawnPoint point)
         {
             Transform parent = null;
-            if (_spawnData.ParentToSpawnPoint)
-                parent = point.Transform != null ? point.Transform : (Context.Caster != null ? Context.Caster.transform : null);
+            if (_spawnData.ParentToSpawnPoint && point.Transform != null)
+                parent = point.Transform;
 
             if (parent != null)
                 spawnedTransform.SetParent(parent, true);

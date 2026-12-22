@@ -77,11 +77,11 @@ MonoBehaviour:
             TriggerTime: 0
             AnimationEventName: 
           SpawnData:
-            SpawnPoint: 2
+            SpawnPoint: 0
             TargetMode: 0
             RotationMode: 0
-            ParentToSpawnPoint: 0
-            LocalPositionOffset: {x: 0, y: 0, z: 0}
+            ParentToSpawnPoint: 1
+            LocalPositionOffset: {x: 0, y: 1, z: 1}
             LocalRotationOffset: {x: 0, y: 0, z: 0}
             Scale: {x: 1, y: 1, z: 1}
             LifetimeType: 0
