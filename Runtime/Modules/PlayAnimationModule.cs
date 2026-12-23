@@ -52,18 +52,13 @@ namespace LOGIYGames.Abilities
         public PlayAnimationModuleRuntime(AbilityContext context, PlayAnimationModuleData moduleData) : base(context, moduleData)
         {
             _animationData = moduleData.animationData;
+            _animator = context.Animator;
         }
 
         protected override void Execute()
         {
             if (Context.Caster == null || string.IsNullOrEmpty(_animationData.AnimationName))
                 return;
-
-            _animator = Context.Caster.GetComponent<Animator>();
-            if (_animator == null)
-                _animator = Context.Caster.GetComponentInChildren<Animator>();
-            if (_animator == null)
-                _animator = Context.Caster.GetComponentInParent<Animator>();
 
             if (_animator == null)
                 return;

@@ -8,7 +8,7 @@ public sealed class ExampleAbilityController : MonoBehaviour
 
     [Header("Input")]
     [SerializeField] private KeyCode activationKey = KeyCode.Alpha1;
-
+    public bool IsTargeting => abilityRuntime?.IsTargeting ?? false;
     private AbilityRuntime abilityRuntime;
 
     private void Awake()

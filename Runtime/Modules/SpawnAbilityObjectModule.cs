@@ -4,10 +4,24 @@ using UnityEngine;
 
 namespace LOGIYGames.Abilities
 {
+
     [Serializable]
-    public struct AbilityObjectSpawnData
+    public class AbilityObjectSpawnData
     {
         [AssetsOnly] public GameObject prefab;
+        public AOInitializationType initializationType;
+        [ShowIf(nameof(IsInitializationByTime))] public float time;
+        [ShowIf(nameof(IsInitializationByAnimation))] public string animationEventName;
+        public enum AOInitializationType
+        {
+            Instant,
+            Time,
+            Animation,
+            StateExit
+        }
+
+        private bool IsInitializationByAnimation => initializationType == AOInitializationType.Animation;
+        private bool IsInitializationByTime => initializationType == AOInitializationType.Time;
     }
     [Serializable]
     public class AbilityObjectSpawnModuleDefinition : ModuleDefinition
@@ -26,6 +40,9 @@ namespace LOGIYGames.Abilities
     public sealed class SpawnAbilityObjectRuntime : SpawnGOModuleRuntime
     {
         AbilityObjectSpawnData _data;
+        AbilityObject instance;
+        private bool initialized;
+
         public SpawnAbilityObjectRuntime(AbilityContext context, AbilityObjectSpawnModuleData spawnData) : base(context, spawnData)
         {
             _data = spawnData.abilityObjectData;
@@ -38,10 +55,50 @@ namespace LOGIYGames.Abilities
 
             return UnityEngine.Object.Instantiate(_data.prefab, point.Position, point.Rotation);
         }
-        protected override void OnSpawned(GameObject instance, SpawnPoint point)
+        protected override void OnSpawned(GameObject instanceGO, SpawnPoint point)
         {
-            base.OnSpawned(instance, point);
-            instance.GetComponent<AbilityObject>()?.Initialize(Context);
+            base.OnSpawned(instanceGO, point);
+            instance = instanceGO.GetComponent<AbilityObject>();
+            switch (_data.initializationType)
+            {
+                case AbilityObjectSpawnData.AOInitializationType.Instant:
+                    instance?.Initialize(Context);
+                    initialized = true;
+                    break;
+                default:
+                    break;
+            }
+
+        }
+        public override void Update()
+        {
+            base.Update();
+            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Time && !initialized)
+            {
+                if (Timer.CurrentTime >= _data.time)
+                {
+                    instance?.Initialize(Context);
+                    initialized = true;
+                }
+            }
+        }
+        public override void OnAnimationEvent(string eventName)
+        {
+            base.OnAnimationEvent(eventName);
+            if(_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Animation && eventName == _data.animationEventName)
+            {
+                instance?.Initialize(Context);
+                initialized = true;
+            }
+        }
+        public override void Exit()
+        {
+            base.Exit();
+            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.StateExit)
+            {
+                instance?.Initialize(Context);
+                initialized = true;
+            }
         }
     }
 }

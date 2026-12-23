@@ -31,12 +31,13 @@ MonoBehaviour:
   targeting:
     data:
       ExitType: 0
-      Duration: 0
+      Duration: 1
       AnimationExitEvent: 
       CanBeCanceled: 0
       CanBeInterrupted: 0
       BlockMovement: 0
-      Modules: []
+      Modules:
+      - rid: 1625285403042906793
   casting:
     data:
       ExitType: 0
@@ -77,10 +78,10 @@ MonoBehaviour:
             TriggerTime: 0
             AnimationEventName: 
           SpawnData:
-            SpawnPoint: 0
+            SpawnPoint: 2
             TargetMode: 0
             RotationMode: 0
-            ParentToSpawnPoint: 1
+            ParentToSpawnPoint: 0
             LocalPositionOffset: {x: 0, y: 1, z: 1}
             LocalRotationOffset: {x: 0, y: 0, z: 0}
             Scale: {x: 1, y: 1, z: 1}
@@ -101,4 +102,18 @@ MonoBehaviour:
             TransitionTime: 0.1
             ApplyRootMotion: 0
             MotionSpeed: 1
-            Layer: 0
+            Layer: 4
+    - rid: 1625285403042906793
+      type: {class: PlayAnimationModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
+      data:
+        Data:
+          triggerData:
+            TriggerType: 0
+            TriggerTime: 0
+            AnimationEventName: 
+          animationData:
+            AnimationName: TargetingAOE
+            TransitionTime: 0.1
+            ApplyRootMotion: 0
+            MotionSpeed: 1
+            Layer: 4

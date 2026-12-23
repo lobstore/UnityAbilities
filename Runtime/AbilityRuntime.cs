@@ -14,29 +14,37 @@ namespace LOGIYGames.Abilities
         public CountdownTimer CooldownTimer { get; }
         public bool IsEnabled { get; private set; } = true;
         public bool IsRunning => _stateMachine.IsRunning;
-        public bool IsOnCooldown => CooldownTimer.IsRunning;
-
+        public bool IsOnCooldown => CooldownTimer != null && CooldownTimer.IsRunning;
+        public bool IsTargeting => _stateMachine?.CurrentState?.Strategy is AbilityTargetingRuntime;
         private readonly AbilityContext _context;
-        public AbilityStateMachine _stateMachine;
+        private AbilityStateMachine _stateMachine;
+        public AbilityStateMachine StateMachine => _stateMachine;
 
         public AbilityRuntime(AbilityDefinition definition, GameObject owner)
         {
             _stateMachine = new AbilityStateMachine();
-            _context = new AbilityContext(definition, owner, _stateMachine);
+            var animator = owner.GetComponent<Animator>();
+            if (animator == null)
+                animator = owner.GetComponentInChildren<Animator>();
+            if (animator == null)
+                animator = owner.GetComponentInParent<Animator>();
+            _context = new AbilityContext(definition, owner, _stateMachine, animator);
             Data = _context.AbilityDefinition.AbilityData;
-
+            if (Data.Cooldown >0)
             CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
             _stateMachine.Ended += (reason) =>
             {
                 switch (reason)
                 {
                     case AbilityEndReason.Completed:
-                        StartCooldown();
+                        if (CooldownTimer != null)
+                            StartCooldown();
                         break;
                     case AbilityEndReason.Canceled:
                         break;
                     case AbilityEndReason.Interrupted:
-                        StartCooldown();
+                        if (CooldownTimer != null)
+                            StartCooldown();
                         break;
                     case AbilityEndReason.Failed:
                         break;

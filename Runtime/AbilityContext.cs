@@ -14,17 +14,19 @@ namespace LOGIYGames.Abilities
         public AbilityStateMachine StateMachine { get; private set; }
         public GameObject Caster { get; private set; }
         public AbilityTargetingData TargetingData { get; private set; }
-
+        public Animator Animator { get; private set; }
         public AbilityContext(
-            AbilityDefinition abilityDefinition, 
+            AbilityDefinition abilityDefinition,
             GameObject caster,
             AbilityStateMachine stateMachine,
+            Animator animator = null,
             AbilityTargetingData targetingData = null
             )
         {
             AbilityDefinition = abilityDefinition;
             Caster = caster;
             StateMachine = stateMachine;
+            Animator = animator;
             TargetingData = targetingData;
 
         }
@@ -40,13 +42,5 @@ namespace LOGIYGames.Abilities
         public List<GameObject> Targets;
     }
 
-    [Serializable]
-    public struct AbilityData
-    {
-        public string Name;
-        public Sprite Icon;
-        [TextArea] public string Description;
-        [Min(0f)] public float Cooldown;
-        public bool IsPassive;
-    }
+
 }

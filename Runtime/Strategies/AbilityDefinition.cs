@@ -1,4 +1,5 @@
 using Alchemy.Inspector;
+using System;
 using UnityEngine;
 namespace LOGIYGames.Abilities
 {
@@ -24,5 +25,14 @@ namespace LOGIYGames.Abilities
         [SerializeField] private AbilityFinalizeFactory finalize;
         public AbilityFinalizeFactory Finalize => finalize;
 
+    }
+    [Serializable]
+    public struct AbilityData
+    {
+        public string Name;
+        public Sprite Icon;
+        [TextArea] public string Description;
+        [Min(0f)] public float Cooldown;
+        public bool IsPassive;
     }
 }
