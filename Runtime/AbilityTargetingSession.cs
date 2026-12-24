@@ -45,7 +45,10 @@ namespace LOGIYGames.Abilities
                 return false;
 
             float directionLengthSquared = ray.direction.sqrMagnitude;
-            if (float.IsNaN(directionLengthSquared) ||
+            if (!IsFinite(ray.origin.x) ||
+                !IsFinite(ray.origin.y) ||
+                !IsFinite(ray.origin.z) ||
+                float.IsNaN(directionLengthSquared) ||
                 float.IsInfinity(directionLengthSquared) ||
                 directionLengthSquared <= 0.000001f)
             {
@@ -102,6 +105,11 @@ namespace LOGIYGames.Abilities
         {
             target = _selectedTarget;
             return _isActive && target != null;
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         internal void ReportError(string message)
