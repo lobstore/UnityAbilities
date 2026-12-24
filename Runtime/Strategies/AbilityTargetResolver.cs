@@ -65,17 +65,28 @@ namespace LOGIYGames.Abilities
         private readonly bool _requireTargetable;
         private readonly bool _excludeCaster;
 
+        public PhysicsAbilityTargetResolver(GameObject caster)
+            : this(
+                caster,
+                100f,
+                (LayerMask)~0,
+                QueryTriggerInteraction.Ignore,
+                requireTargetable: false,
+                excludeCaster: true)
+        {
+        }
+
         public PhysicsAbilityTargetResolver(
             GameObject caster,
-            float maxDistance = 100f,
-            LayerMask layerMask = default(LayerMask),
+            float maxDistance,
+            LayerMask layerMask,
             QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction.Ignore,
             bool requireTargetable = false,
             bool excludeCaster = true)
         {
             _caster = caster;
             _maxDistance = Mathf.Max(0.01f, maxDistance);
-            _layerMask = layerMask.value == 0 ? (LayerMask)~0 : layerMask;
+            _layerMask = layerMask;
             _triggerInteraction = triggerInteraction;
             _requireTargetable = requireTargetable;
             _excludeCaster = excludeCaster;
@@ -214,6 +225,13 @@ namespace LOGIYGames.Abilities
             }
 
             target = new DirectGameObjectAbilityTarget(candidate);
+            if (!target.IsValidTarget(_caster))
+            {
+                error = "The selected GameObject is inactive or is not valid for this caster.";
+                target = null;
+                return false;
+            }
+
             error = null;
             return true;
         }

@@ -239,9 +239,6 @@ namespace LOGIYGames.Abilities
 
     public sealed class RaycastTargetingStrategyRuntime : AbilityTargetingStrategyRuntime
     {
-        private readonly float _maxDistance;
-        private readonly LayerMask _layerMask;
-        private readonly QueryTriggerInteraction _triggerInteraction;
         private readonly IAbilityTargetResolver _resolver;
 
         public override bool RequiresResolution => true;
@@ -276,9 +273,6 @@ namespace LOGIYGames.Abilities
             IAbilityTargetResolver resolver)
             : base(context)
         {
-            _maxDistance = Mathf.Max(0.01f, maxDistance);
-            _layerMask = layerMask;
-            _triggerInteraction = triggerInteraction;
             _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
         }
 

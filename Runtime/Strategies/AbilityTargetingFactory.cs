@@ -99,7 +99,7 @@ namespace LOGIYGames.Abilities
                 !_targetingStrategy.IsComplete &&
                 Context.TargetingSession.TryConsumeConfirmation())
             {
-                if (!_targetingStrategy.TryResolve(
+                if (!_targetingStrategy.TryResolveResult(
                     Context.TargetingSession,
                     out AbilityTargetingResult targetingResult,
                     out string error) || targetingResult == null)
