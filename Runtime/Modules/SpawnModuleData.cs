@@ -35,9 +35,9 @@ namespace LOGIYGames.Abilities
 
         public enum SpawnPointType
         {
+            Caster,
             Position,
-            Target,
-            Caster
+            Target
         }
 
         public enum SpawnTargetMode
@@ -54,7 +54,7 @@ namespace LOGIYGames.Abilities
         public enum SpawnRotationMode
         {
             CasterForward,
-            FromCastrerToPosition
+            ToPosition
         }
 
         private bool IsTargetSpawn() => SpawnPoint == SpawnPointType.Target;

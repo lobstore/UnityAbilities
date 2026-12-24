@@ -10,14 +10,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d1f9186850bbe914cbab1a673ee497c4, type: 3}
-  m_Name: v_Ability
+  m_Name: v_AbilityPassive 1
   m_EditorClassIdentifier: Assembly-CSharp::LOGIYGames.Abilities.AbilityDefinition
   AbilityData:
     Name: 
     Icon: {fileID: 0}
     Description: 
     Cooldown: 0
-    IsPassive: 0
+    IsPassive: 1
   warmup:
     data:
       ExitType: 0
@@ -26,22 +26,20 @@ MonoBehaviour:
       CanBeCanceled: 0
       CanBeInterrupted: 0
       BlockMovement: 0
-      Modules:
-      - rid: 1625285041363878640
+      Modules: []
   targeting:
     data:
       ExitType: 0
-      Duration: 1
+      Duration: 0
       AnimationExitEvent: 
       CanBeCanceled: 0
       CanBeInterrupted: 0
       BlockMovement: 0
-      Modules:
-      - rid: 1625285403042906793
+      Modules: []
   casting:
     data:
       ExitType: 0
-      Duration: 0
+      Duration: 0.5
       AnimationExitEvent: 
       CanBeCanceled: 0
       CanBeInterrupted: 0
@@ -73,47 +71,22 @@ MonoBehaviour:
       type: {class: AbilityObjectSpawnModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
       data:
         data:
-          triggerData:
+          baseData:
             TriggerType: 0
             TriggerTime: 0
             AnimationEventName: 
           SpawnData:
-            SpawnPoint: 2
+            SpawnPoint: 0
             TargetMode: 0
             RotationMode: 0
             ParentToSpawnPoint: 0
-            LocalPositionOffset: {x: 0, y: 1, z: 1}
-            LocalRotationOffset: {x: 0, y: 0, z: 0}
+            LocalPositionOffset: {x: 0, y: 1, z: 0}
+            LocalRotationOffset: {x: -90, y: 0, z: 0}
             Scale: {x: 1, y: 1, z: 1}
             LifetimeType: 0
             Lifetime: 5
           abilityObjectData:
             prefab: {fileID: 3951145156344681812, guid: fae3d461e6db97940b7cbe10d09db17c, type: 3}
-    - rid: 1625285041363878640
-      type: {class: PlayAnimationModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
-      data:
-        Data:
-          triggerData:
-            TriggerType: 0
-            TriggerTime: 0
-            AnimationEventName: 
-          animationData:
-            AnimationName: Ability1
-            TransitionTime: 0.1
-            ApplyRootMotion: 0
-            MotionSpeed: 1
-            Layer: 4
-    - rid: 1625285403042906793
-      type: {class: PlayAnimationModuleDefinition, ns: LOGIYGames.Abilities, asm: Assembly-CSharp}
-      data:
-        Data:
-          triggerData:
-            TriggerType: 0
-            TriggerTime: 0
-            AnimationEventName: 
-          animationData:
-            AnimationName: TargetingAOE
-            TransitionTime: 0.1
-            ApplyRootMotion: 0
-            MotionSpeed: 1
-            Layer: 4
+            initializationType: 0
+            time: 1
+            animationEventName: 

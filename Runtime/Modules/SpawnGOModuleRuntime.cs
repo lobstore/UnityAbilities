@@ -132,10 +132,10 @@ namespace LOGIYGames.Abilities
                 case SpawnData.SpawnRotationMode.CasterForward:
                     rotation = Quaternion.LookRotation(Context.Caster.transform.forward);
                     break;
-                case SpawnData.SpawnRotationMode.FromCastrerToPosition:
+                case SpawnData.SpawnRotationMode.ToPosition:
                     if (Context.TargetingData == null)
                     {
-                        Debug.LogError("Context.TargetingData = null, Spawn Rotation fallback to caster rotation");
+                        Debug.LogError("AbilityContext.TargetingData = null, Spawn Rotation fallback to caster rotation");
                         return rotation;
                     }
                     Vector3 direction = Context.TargetingData.Position - Context.Caster.transform.position;

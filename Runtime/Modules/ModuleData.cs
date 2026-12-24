@@ -28,6 +28,6 @@ namespace LOGIYGames.Abilities
     [Serializable]
     public class ModuleData
     {
-        public AbilityStateStrategyModuleTriggerData triggerData;
+        public AbilityStateStrategyModuleTriggerData baseData;
     }
 }

@@ -1,5 +1,4 @@
 using LOGIYGames.Timers;
-using System;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -30,8 +29,8 @@ namespace LOGIYGames.Abilities
                 animator = owner.GetComponentInParent<Animator>();
             _context = new AbilityContext(definition, owner, _stateMachine, animator);
             Data = _context.AbilityDefinition.AbilityData;
-            if (Data.Cooldown >0)
-            CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
+            if (Data.Cooldown > 0)
+                CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
             _stateMachine.Ended += (reason) =>
             {
                 switch (reason)
@@ -51,8 +50,16 @@ namespace LOGIYGames.Abilities
                     default:
                         break;
                 }
-    
+
             };
+            if (Data.IsPassive)
+            {
+                if (!TryStart(out string message))
+                {
+                    Debug.Log(message);
+                }
+
+            }
         }
 
         public bool TryStart(out string failMessage)
@@ -80,7 +87,7 @@ namespace LOGIYGames.Abilities
             {
                 failMessage = "Warmup definition is null.";
                 return false;
-            }   
+            }
 
             AbilityStateStrategyRuntime warmup = warmupDefinition.Create(_context);
             if (warmup == null)
