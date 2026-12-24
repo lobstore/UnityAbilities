@@ -15,32 +15,25 @@ namespace LOGIYGames.Abilities
         public GameObject Caster { get; private set; }
         public AbilityTargetingData TargetingData { get; private set; }
         public Animator Animator { get; private set; }
-        public IAbilityTargetingInputProvider TargetingInputProvider { get; private set; }
+        public AbilityTargetingSession TargetingSession { get; } = new AbilityTargetingSession();
 
         public AbilityContext(
             AbilityDefinition abilityDefinition,
             GameObject caster,
             AbilityStateMachine stateMachine,
             Animator animator = null,
-            AbilityTargetingData targetingData = null,
-            IAbilityTargetingInputProvider targetingInputProvider = null)
+            AbilityTargetingData targetingData = null)
         {
             AbilityDefinition = abilityDefinition;
             Caster = caster;
             StateMachine = stateMachine;
             Animator = animator;
             TargetingData = targetingData != null ? targetingData.Copy() : null;
-            TargetingInputProvider = targetingInputProvider;
         }
 
         public void SetTargetingData(AbilityTargetingData targetingData)
         {
             TargetingData = targetingData != null ? targetingData.Copy() : null;
-        }
-
-        public void SetTargetingInputProvider(IAbilityTargetingInputProvider inputProvider)
-        {
-            TargetingInputProvider = inputProvider;
         }
     }
 

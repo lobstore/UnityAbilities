@@ -1,6 +1,7 @@
 using LOGIYGames.Timers;
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -21,7 +22,7 @@ namespace LOGIYGames.Abilities
                 ExitType = AbilityStateData.AbilityStateStrategyExitType.OnTime,
                 Duration = 0f
             };
-            Context = context;
+            Context = context ?? throw new ArgumentNullException(nameof(context));
             DurationTimer = new CountdownTimer(Mathf.Max(0f, Data.Duration));
 
             if (Data.Modules == null)
@@ -32,16 +33,14 @@ namespace LOGIYGames.Abilities
                 if (moduleDefinition == null)
                     continue;
 
-                try
+                ModuleRuntime module = moduleDefinition.Create(context);
+                if (module == null)
                 {
-                    ModuleRuntime module = moduleDefinition.Create(context);
-                    if (module != null)
-                        _modules.Add(module);
+                    throw new InvalidOperationException(
+                        "Module definition " + moduleDefinition.GetType().Name + " returned null.");
                 }
-                catch (Exception exception)
-                {
-                    Debug.LogException(exception, context != null ? context.Caster : null);
-                }
+
+                _modules.Add(module);
             }
         }
 
@@ -58,16 +57,15 @@ namespace LOGIYGames.Abilities
                 }
                 catch
                 {
-                    // The failing module may already have acquired resources too.
-                    try { _modules[i].Exit(); }
-                    catch (Exception cleanupException) { Debug.LogException(cleanupException, Context != null ? Context.Caster : null); }
-
-                    // A partially-entered phase must not keep earlier modules alive.
-                    for (int j = i - 1; j >= 0; j--)
+                    // Roll back only entered modules. AbortEnter deliberately does
+                    // not fire their normal OnStrategyExit trigger.
+                    for (int j = i; j >= 0; j--)
                     {
-                        try { _modules[j].Exit(); }
-                        catch (Exception cleanupException) { Debug.LogException(cleanupException, Context != null ? Context.Caster : null); }
+                        try { _modules[j].AbortEnter(); }
+                        catch (Exception cleanupException) { Debug.LogException(cleanupException, Context.Caster); }
                     }
+
+                    DurationTimer.Stop();
                     throw;
                 }
             }
@@ -89,12 +87,12 @@ namespace LOGIYGames.Abilities
                     if (firstException == null)
                         firstException = exception;
                     else
-                        Debug.LogException(exception, Context != null ? Context.Caster : null);
+                        Debug.LogException(exception, Context.Caster);
                 }
             }
 
             if (firstException != null)
-                throw firstException;
+                ExceptionDispatchInfo.Capture(firstException).Throw();
         }
 
         public virtual void Update()
@@ -157,7 +155,7 @@ namespace LOGIYGames.Abilities
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception, Context != null ? Context.Caster : null);
+                Debug.LogException(exception, Context.Caster);
                 Context.StateMachine.Fail();
                 return;
             }

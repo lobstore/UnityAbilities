@@ -28,10 +28,17 @@ namespace LOGIYGames.Abilities
             AbilityTargetingStrategyDefinition definition =
                 targetingStrategy ?? new NoTargetingStrategyDefinition();
 
+            AbilityTargetingStrategyRuntime strategyRuntime = definition.Create(context);
+            if (strategyRuntime == null)
+            {
+                throw new InvalidOperationException(
+                    "Targeting strategy definition " + definition.GetType().Name + " returned null.");
+            }
+
             return new AbilityTargetingRuntime(
                 stateData,
                 context,
-                definition.Create(context));
+                strategyRuntime);
         }
     }
 
@@ -45,19 +52,47 @@ namespace LOGIYGames.Abilities
             AbilityTargetingStrategyRuntime targetingStrategy)
             : base(data, context)
         {
-            _targetingStrategy = targetingStrategy;
+            _targetingStrategy = targetingStrategy ??
+                throw new ArgumentNullException(nameof(targetingStrategy));
         }
 
         public override void Enter()
         {
-            // Resolve/clear targets before OnStrategyEnter modules execute.
-            _targetingStrategy?.Enter();
-            base.Enter();
+            Context.TargetingSession.Begin();
+            try
+            {
+                _targetingStrategy.Enter();
+                base.Enter();
+            }
+            catch
+            {
+                Context.TargetingSession.End();
+                throw;
+            }
         }
 
         public override void Update()
         {
-            _targetingStrategy?.Update();
+            _targetingStrategy.Update();
+
+            if (_targetingStrategy.RequiresConfirmation &&
+                !_targetingStrategy.IsComplete &&
+                Context.TargetingSession.TryConsumeConfirmation())
+            {
+                if (!_targetingStrategy.TryResolve(
+                    Context.TargetingSession,
+                    out AbilityTargetingData targetingData,
+                    out string error) || targetingData == null)
+                {
+                    Context.TargetingSession.ReportError(error);
+                }
+                else
+                {
+                    Context.SetTargetingData(targetingData);
+                    Context.TargetingSession.ClearError();
+                }
+            }
+
             base.Update();
         }
 
@@ -65,10 +100,7 @@ namespace LOGIYGames.Abilities
         {
             try
             {
-                if (_targetingStrategy != null && _targetingStrategy.RequiresResolution)
-                    Context.TargetingInputProvider?.ConsumeConfirmation();
-
-                _targetingStrategy?.Exit();
+                _targetingStrategy.Exit();
             }
             finally
             {
@@ -78,22 +110,19 @@ namespace LOGIYGames.Abilities
                 }
                 finally
                 {
-                    // Input is required only while targeting. Do not retain player
-                    // or AI input components through long-lived spawned objects.
-                    Context.SetTargetingInputProvider(null);
+                    Context.TargetingSession.End();
                 }
             }
         }
 
         protected override bool CanExit()
         {
-            // No-targeting deliberately uses the phase's normal exit condition.
-            // Set its duration to zero for an immediate transition.
-            if (_targetingStrategy == null || !_targetingStrategy.RequiresResolution)
+            // Non-interactive targeting follows the phase's configured exit rule.
+            if (!_targetingStrategy.RequiresResolution)
                 return base.CanExit();
 
-            // Interactive and externally supplied strategies wait for a valid
-            // result; the phase timer is not an implicit confirmation.
+            // Interactive, self, and externally supplied strategies leave only
+            // after producing TargetingData. Confirmation alone never advances.
             return _targetingStrategy.IsComplete;
         }
 

@@ -75,25 +75,18 @@ namespace LOGIYGames.Abilities
         protected override GameObject CreateSpawnedObject(SpawnPoint point)
         {
             if (_data.prefab == null)
-            {
-                Debug.LogError("AbilityObject spawn module has no prefab.");
-                return null;
-            }
+                throw new InvalidOperationException("AbilityObject spawn module has no prefab.");
 
             return UnityEngine.Object.Instantiate(_data.prefab, point.Position, point.Rotation);
         }
 
         protected override void OnSpawned(GameObject instanceGO, SpawnPoint point)
         {
-            base.OnSpawned(instanceGO, point);
-
             AbilityObject abilityObject = instanceGO.GetComponent<AbilityObject>();
             if (abilityObject == null)
             {
-                Debug.LogError(
-                    "Spawned prefab " + instanceGO.name + " does not contain an AbilityObject component.",
-                    instanceGO);
-                return;
+                throw new InvalidOperationException(
+                    "Spawned prefab " + instanceGO.name + " does not contain an AbilityObject component.");
             }
 
             SpawnedAbilityObject record = new SpawnedAbilityObject(abilityObject);

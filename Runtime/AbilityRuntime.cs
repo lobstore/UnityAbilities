@@ -17,7 +17,6 @@ namespace LOGIYGames.Abilities
         private AbilityContext _context;
         private AbilityStateMachine _stateMachine = new AbilityStateMachine();
         private AbilityTargetingData _pendingTargetingData;
-        private IAbilityTargetingInputProvider _targetingInputProvider;
 
         public AbilityData Data { get; }
         public CountdownTimer CooldownTimer { get; }
@@ -25,6 +24,7 @@ namespace LOGIYGames.Abilities
         public bool IsRunning => _stateMachine != null && _stateMachine.IsRunning;
         public bool IsOnCooldown => CooldownTimer != null && CooldownTimer.IsRunning;
         public bool IsTargeting => _stateMachine?.CurrentState?.Strategy is AbilityTargetingRuntime;
+        public string TargetingError => IsTargeting ? _context?.TargetingSession.LastError : null;
         public AbilityStateMachine StateMachine => _stateMachine;
 
         public AbilityRuntime(AbilityDefinition definition, GameObject owner)
@@ -88,9 +88,7 @@ namespace LOGIYGames.Abilities
                 _owner,
                 _stateMachine,
                 _animator,
-                _pendingTargetingData,
-                _targetingInputProvider);
-            _pendingTargetingData = null;
+                _pendingTargetingData);
 
             _stateMachine.Ended += HandleExecutionEnded;
 
@@ -117,6 +115,7 @@ namespace LOGIYGames.Abilities
             try
             {
                 _stateMachine.ChangeState(new AbilityState(warmup));
+                _pendingTargetingData = null;
                 return true;
             }
             catch (Exception exception)
@@ -190,11 +189,28 @@ namespace LOGIYGames.Abilities
                 _pendingTargetingData = targetingData != null ? targetingData.Copy() : null;
         }
 
-        public void SetTargetingInputProvider(IAbilityTargetingInputProvider inputProvider)
+        /// <summary>Supplies the current world-space aim ray while the Targeting phase is active.</summary>
+        public bool TrySetTargetingAimRay(Ray ray)
         {
-            _targetingInputProvider = inputProvider;
-            if (IsRunning && _context != null)
-                _context.SetTargetingInputProvider(inputProvider);
+            return IsTargeting && _context != null && _context.TargetingSession.SetAimRay(ray);
+        }
+
+        /// <summary>Supplies or clears the selected GameObject while the Targeting phase is active.</summary>
+        public bool TrySetTargetingTarget(GameObject target)
+        {
+            return IsTargeting && _context != null && _context.TargetingSession.SetSelectedTarget(target);
+        }
+
+        /// <summary>Confirms the current aim ray or selected target.</summary>
+        public bool ConfirmTargeting()
+        {
+            return IsTargeting && _context != null && _context.TargetingSession.Confirm();
+        }
+
+        /// <summary>Cancels the active ability from its Targeting phase, if that phase is cancelable.</summary>
+        public bool TryCancelTargeting()
+        {
+            return IsTargeting && TryCancel();
         }
 
         public void SetEnabled(bool isEnabled)

@@ -1,49 +1,52 @@
 # Ability Targeting
 
-The ability phase graph remains fixed:
+The phase graph remains fixed:
 
-\`Warmup -> Targeting -> Casting -> Release -> Finalize\`
+    Warmup -> Targeting -> Casting -> Release -> Finalize
 
-Configure the strategy in the \`Targeting\` phase. A phase with no actual target selection uses \`NoTargetingStrategyDefinition\` and keeps the normal \`AbilityStateData\` exit policy. Set \`Duration = 0\` for an immediate transition.
+Configure a strategy in the Targeting phase. A phase with no target selection uses NoTargetingStrategyDefinition and follows the normal AbilityStateData exit rule. Set Duration to zero for an immediate transition.
 
-## Strategies
+## Available strategies
 
-- \`NoTargetingStrategyDefinition\`: clears targeting data and does not create new data.
-- \`SelfTargetingStrategyDefinition\`: returns the caster as the only target.
-- \`ExternalTargetingStrategyDefinition\`: waits for data supplied by game code or AI.
-- \`SelectedTargetingStrategyDefinition\`: uses a selected GameObject from the input provider after confirmation.
-- \`RaycastTargetingStrategyDefinition\`: raycasts the supplied aim ray and returns the hit object, point, and normal.
-- \`PlanePlacementTargetingStrategyDefinition\`: intersects the supplied ray with a configurable world-space plane and returns a point placement with an empty target list.
+- NoTargetingStrategyDefinition: does not create TargetingData.
+- SelfTargetingStrategyDefinition: immediately returns the caster as the only target.
+- ExternalTargetingStrategyDefinition: waits for targeting data supplied by game code or AI.
+- SelectedTargetingStrategyDefinition: resolves the currently selected GameObject after confirmation.
+- RaycastTargetingStrategyDefinition: raycasts the current aim ray and returns the hit object, point, and normal after confirmation.
+- PlanePlacementTargetingStrategyDefinition: intersects the current aim ray with a configurable world-space plane and returns a point placement with an empty target list after confirmation.
 
-## Player and AI input
+## Player input
 
-The runtime does not read \`UnityEngine.Input\`, cameras, or project-specific input packages. Implement \`IAbilityTargetingInputProvider\` to supply an aim ray, selected GameObject, and one-shot confirmation. A player implementation can read camera/input systems; an AI implementation can provide rays from perception/planning.
+The runtime does not read UnityEngine.Input, access Camera.main, or depend on a particular input package. The controller submits input directly to AbilityRuntime while IsTargeting is true:
 
-The included \`AbilityTargetingInputBuffer\` is a small adapter:
+    abilityRuntime.TrySetTargetingAimRay(camera.ScreenPointToRay(Input.mousePosition));
+    abilityRuntime.ConfirmTargeting();
 
-\`\`\`csharp
-var input = new AbilityTargetingInputBuffer();
-abilityRuntime.SetTargetingInputProvider(input);
+Update the aim ray every frame. Call ConfirmTargeting only on the confirmation action (for example, GetKeyDown or an Input System performed event). Confirmation is one-shot: it is consumed on the next AbilityRuntime.Update. An invalid ray or missing selected target does not advance the phase; TargetingError explains why, and the next confirmation can retry.
 
-input.SetAimRay(new Ray(sensor.position, aimDirection));
-input.Confirm();
+TryCancelTargeting cancels the active ability only when the Targeting phase is configured as cancelable.
 
-abilityRuntime.TryStart(out string error);
-\`\`\`
+ExampleAbilityController includes a legacy Input Manager implementation: the assigned targeting camera (or Camera.main) supplies the ray, the left mouse button confirms, and Escape attempts to cancel. Replace that input section with your project's Input System callbacks as needed.
 
-Update the buffer from the AI planner each frame, then call \`Confirm()\` when the selected point/target is ready. Feed the input buffer from Unity's main thread.
+## AI input
 
-An AI that already has a resolved target can bypass ray/selection input:
+An AI can submit the same ray and confirmation commands without a player input provider:
 
-\`\`\`csharp
-abilityRuntime.SetTargetingData(new AbilityTargetingData
-{
-    Position = destination,
-    Normal = surfaceNormal,
-    Targets = new List<GameObject> { target }
-});
+    abilityRuntime.TrySetTargetingAimRay(new Ray(sensor.position, aimDirection));
+    abilityRuntime.ConfirmTargeting();
 
-abilityRuntime.TryStart(out string error);
-\`\`\`
+For a selected GameObject:
 
-Select \`ExternalTargetingStrategyDefinition\` for this path. Targeting data is copied into the execution context when supplied, including a copy of the target list. Each activation gets a fresh context and state machine; spawned AbilityObjects retain the context from the activation that created them.
+    abilityRuntime.TrySetTargetingTarget(target);
+    abilityRuntime.ConfirmTargeting();
+
+For an AI that already has a resolved target, set the data before activation or while the ability is in its Targeting phase, and select ExternalTargetingStrategyDefinition:
+
+    abilityRuntime.SetTargetingData(new AbilityTargetingData
+    {
+        Position = destination,
+        Normal = surfaceNormal,
+        Targets = new List<GameObject> { target }
+    });
+
+Targeting data is copied into the execution context when supplied, including a copy of the target list. Each activation gets a fresh context and state machine; spawned AbilityObjects retain the context from the activation that created them.

@@ -21,6 +21,7 @@ namespace LOGIYGames.Abilities
     {
         private readonly SpawnData _spawnData;
         private readonly List<GameObject> _stateExitObjects = new List<GameObject>();
+        private readonly List<GameObject> _spawnedObjects = new List<GameObject>();
 
         protected SpawnGOModuleRuntime(AbilityContext context, SpawnModuleData spawnData)
             : base(context, spawnData)
@@ -42,9 +43,18 @@ namespace LOGIYGames.Abilities
                 if (instance == null)
                     continue;
 
-                ApplySpawnTransform(instance.transform, point);
-                OnSpawned(instance, point);
-                RegisterLifetime(instance);
+                try
+                {
+                    ApplySpawnTransform(instance.transform, point);
+                    OnSpawned(instance, point);
+                    RegisterLifetime(instance);
+                }
+                catch
+                {
+                    if (instance != null)
+                        Object.Destroy(instance);
+                    throw;
+                }
             }
         }
 
@@ -72,7 +82,20 @@ namespace LOGIYGames.Abilities
                 finally
                 {
                     DestroyStateExitObjects();
+                    _spawnedObjects.Clear();
                 }
+            }
+        }
+
+        protected override void OnAbortEnter()
+        {
+            try
+            {
+                base.OnAbortEnter();
+            }
+            finally
+            {
+                DestroyAllSpawnedObjects();
             }
         }
 
@@ -175,6 +198,30 @@ namespace LOGIYGames.Abilities
                     if (direction.sqrMagnitude > 0.0001f)
                         rotation = Quaternion.LookRotation(direction.normalized);
                     break;
+
+                case SpawnData.SpawnRotationMode.TargetNormal:
+                {
+                    if (Context?.TargetingData == null ||
+                        Context.TargetingData.Normal.sqrMagnitude <= 0.0001f)
+                    {
+                        Debug.LogWarning("TargetNormal rotation requires a non-zero TargetingData.Normal; caster rotation was used.");
+                        break;
+                    }
+
+                    Vector3 normal = Context.TargetingData.Normal.normalized;
+                    Vector3 forward = casterTransform != null
+                        ? casterTransform.forward
+                        : Vector3.forward;
+                    forward = Vector3.ProjectOnPlane(forward, normal);
+
+                    if (forward.sqrMagnitude <= 0.0001f)
+                        forward = Vector3.ProjectOnPlane(Vector3.forward, normal);
+                    if (forward.sqrMagnitude <= 0.0001f)
+                        forward = Vector3.ProjectOnPlane(Vector3.right, normal);
+
+                    rotation = Quaternion.LookRotation(forward.normalized, normal);
+                    break;
+                }
             }
 
             return rotation;
@@ -220,6 +267,8 @@ namespace LOGIYGames.Abilities
 
         private void RegisterLifetime(GameObject instance)
         {
+            _spawnedObjects.Add(instance);
+
             if (_spawnData.LifetimeType == SpawnData.SpawnLifetimeType.State)
             {
                 _stateExitObjects.Add(instance);
@@ -238,6 +287,18 @@ namespace LOGIYGames.Abilities
             }
 
             _stateExitObjects.Clear();
+        }
+
+        private void DestroyAllSpawnedObjects()
+        {
+            for (int i = 0; i < _spawnedObjects.Count; i++)
+            {
+                if (_spawnedObjects[i] != null)
+                    Object.Destroy(_spawnedObjects[i]);
+            }
+
+            _stateExitObjects.Clear();
+            _spawnedObjects.Clear();
         }
     }
 }

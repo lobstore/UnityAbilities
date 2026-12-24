@@ -94,8 +94,6 @@ namespace LOGIYGames.Abilities
 
         public void Update()
         {
-            // A local snapshot keeps updates safe when a strategy changes state
-            // during its own Update call.
             AbilityState state = _currentState;
             state?.Update();
         }
@@ -159,11 +157,10 @@ namespace LOGIYGames.Abilities
             {
                 previousState.Exit();
             }
-            catch (Exception cleanupException)
+            catch
             {
-                // Keep the failure terminal even when cleanup itself fails.
                 Ended?.Invoke(AbilityEndReason.Failed);
-                throw cleanupException;
+                throw;
             }
 
             Ended?.Invoke(AbilityEndReason.Failed);

@@ -22,19 +22,15 @@ namespace LOGIYGames.Abilities
             AbilityMoveData data)
             : base(context, abilityObject)
         {
-            _data = data;
-
             if (abilityObject == null)
-            {
-                Debug.LogError("Move module requires an AbilityObject.");
-                return;
-            }
+                throw new ArgumentNullException(nameof(abilityObject));
 
+            _data = data;
             _rigidbody = abilityObject.GetComponent<Rigidbody>();
             if (_rigidbody == null)
             {
-                Debug.LogError("Move module requires a Rigidbody on " + abilityObject.name + ".", abilityObject);
-                return;
+                throw new InvalidOperationException(
+                    "Move module requires a Rigidbody on " + abilityObject.name + ".");
             }
 
             _rigidbody.isKinematic = false;

@@ -8,6 +8,7 @@ namespace LOGIYGames.Abilities
     {
         [SerializeReference] private List<AbilityObjectModuleDefinition> ModuleFactories = new List<AbilityObjectModuleDefinition>();
         private readonly List<AbilityObjectModuleRuntime> _modules = new List<AbilityObjectModuleRuntime>();
+        private bool _initializing;
         private bool _initialized;
 
         public bool IsInitialized => _initialized;
@@ -15,75 +16,102 @@ namespace LOGIYGames.Abilities
         public void Initialize(AbilityContext context)
         {
             if (_initialized)
-            {
-                Debug.LogWarning("AbilityObject was initialized more than once. Subsequent initialization was ignored.", this);
                 return;
-            }
+
+            if (_initializing)
+                throw new InvalidOperationException("AbilityObject initialization is already in progress.");
 
             if (context == null)
+                throw new ArgumentNullException(nameof(context));
+
+            _initializing = true;
+            try
             {
-                Debug.LogError("AbilityObject cannot be initialized without an AbilityContext.", this);
-                return;
-            }
-
-            // Set the guard before creating modules, so re-entrant initialization
-            // cannot register the same runtime modules twice.
-            _initialized = true;
-
-            if (ModuleFactories == null)
-                return;
-
-            foreach (AbilityObjectModuleDefinition definition in ModuleFactories)
-            {
-                if (definition == null)
-                    continue;
-
-                try
+                if (ModuleFactories != null)
                 {
-                    AbilityObjectModuleRuntime module = definition.Create(context, this);
-                    if (module != null)
+                    foreach (AbilityObjectModuleDefinition definition in ModuleFactories)
+                    {
+                        if (definition == null)
+                            continue;
+
+                        AbilityObjectModuleRuntime module = definition.Create(context, this);
+                        if (module == null)
+                        {
+                            throw new InvalidOperationException(
+                                "AbilityObject module definition " + definition.GetType().Name + " returned null.");
+                        }
+
                         _modules.Add(module);
+                    }
                 }
-                catch (Exception exception)
-                {
-                    Debug.LogException(exception, this);
-                }
+
+                _initialized = true;
+            }
+            catch
+            {
+                DisposeModules();
+                throw;
+            }
+            finally
+            {
+                _initializing = false;
             }
         }
 
         private void Update()
         {
+            if (!_initialized)
+                return;
+
             for (int i = 0; i < _modules.Count; i++)
                 _modules[i].Update(Time.deltaTime);
         }
 
         private void FixedUpdate()
         {
+            if (!_initialized)
+                return;
+
             for (int i = 0; i < _modules.Count; i++)
                 _modules[i].PhysicsUpdate(Time.fixedDeltaTime);
         }
 
         private void OnTriggerEnter(Collider other)
         {
+            if (!_initialized)
+                return;
+
             for (int i = 0; i < _modules.Count; i++)
                 _modules[i].OnTriggerEnter(other);
         }
 
         private void OnTriggerExit(Collider other)
         {
+            if (!_initialized)
+                return;
+
             for (int i = 0; i < _modules.Count; i++)
                 _modules[i].OnTriggerExit(other);
         }
 
         private void OnTriggerStay(Collider other)
         {
+            if (!_initialized)
+                return;
+
             for (int i = 0; i < _modules.Count; i++)
                 _modules[i].OnTriggerStay(other);
         }
 
         private void OnDestroy()
         {
-            for (int i = 0; i < _modules.Count; i++)
+            DisposeModules();
+            _initialized = false;
+        }
+
+        private void DisposeModules()
+        {
+            for (int i = _modules.Count - 1; i >= 0; i--)
             {
                 try
                 {

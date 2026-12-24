@@ -14,7 +14,6 @@ namespace LOGIYGames.Abilities
         [Tooltip("Parent the spawned object to the selected spawn transform. For Position, the caster transform is used as the parent when available.")]
         [ShowIf(nameof(HasTransformSpawn))] public bool ParentToSpawnPoint;
 
-
         [Tooltip("Position offset in the local space of the spawn point (or in the spawn rotation when not parented).")]
         [TabGroup("Transform", "Position")]
         public Vector3 LocalPositionOffset;
@@ -51,20 +50,23 @@ namespace LOGIYGames.Abilities
             Detached,
             State
         }
+
         public enum SpawnRotationMode
         {
             CasterForward,
-            ToPosition
+            ToPosition,
+            TargetNormal
         }
 
         private bool IsTargetSpawn() => SpawnPoint == SpawnPointType.Target;
         private bool IsDetachedLifetime() => LifetimeType == SpawnLifetimeType.Detached;
         private bool HasTransformSpawn() => SpawnPoint == SpawnPointType.Caster || SpawnPoint == SpawnPointType.Target;
     }
+
     [Serializable]
     public class SpawnModuleData : ModuleData
     {
-        public SpawnData SpawnData = new SpawnData()
+        public SpawnData SpawnData = new SpawnData
         {
             Scale = Vector3.one,
             Lifetime = 2f

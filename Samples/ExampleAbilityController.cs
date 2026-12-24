@@ -9,12 +9,17 @@ public sealed class ExampleAbilityController : MonoBehaviour
     [SerializeField] private AbilityDefinition abilityDefinition2;
     [SerializeField] private AbilityDefinition abilityDefinition3;
 
-    [Header("Input")]
+    [Header("Activation Input")]
     [SerializeField] private KeyCode activationKey1 = KeyCode.Alpha1;
     [SerializeField] private KeyCode activationKey2 = KeyCode.Alpha2;
     [SerializeField] private KeyCode activationKey3 = KeyCode.Alpha3;
 
-    public bool IsTargeting => CurrentActiveAbility?.IsTargeting ?? false;
+    [Header("Targeting Input")]
+    [SerializeField] private Camera targetingCamera;
+    [SerializeField] private KeyCode confirmTargetingKey = KeyCode.Mouse0;
+    [SerializeField] private KeyCode cancelTargetingKey = KeyCode.Escape;
+
+    public bool IsTargeting => CurrentActiveAbility != null && CurrentActiveAbility.IsTargeting;
 
     private AbilityRuntime abilityRuntime1;
     private AbilityRuntime abilityRuntime2;
@@ -43,6 +48,7 @@ public sealed class ExampleAbilityController : MonoBehaviour
     private void Update()
     {
         CurrentActiveAbility?.Update();
+        UpdateTargetingInput();
 
         foreach (AbilityRuntime passive in passiveAbilities)
         {
@@ -61,6 +67,26 @@ public sealed class ExampleAbilityController : MonoBehaviour
 
         if (Input.GetKeyDown(activationKey3))
             TryStartAbility(abilityRuntime3);
+    }
+
+    private void UpdateTargetingInput()
+    {
+        AbilityRuntime ability = CurrentActiveAbility;
+        if (ability == null || !ability.IsTargeting)
+            return;
+
+        Camera cameraToUse = targetingCamera != null ? targetingCamera : Camera.main;
+        if (cameraToUse != null)
+        {
+            Ray aimRay = cameraToUse.ScreenPointToRay(Input.mousePosition);
+            ability.TrySetTargetingAimRay(aimRay);
+        }
+
+        if (Input.GetKeyDown(confirmTargetingKey))
+            ability.ConfirmTargeting();
+
+        if (Input.GetKeyDown(cancelTargetingKey))
+            ability.TryCancelTargeting();
     }
 
     private void TryStartAbility(AbilityRuntime runtime)
@@ -89,12 +115,27 @@ public sealed class ExampleAbilityController : MonoBehaviour
         CurrentActiveAbility?.OnAnimationEvent(eventName);
     }
 
-    /// <summary>
-    /// Allows a controller or AI to provide an already resolved target to the
-    /// active ability. For pre-activation data, call AbilityRuntime.SetTargetingData.
-    /// </summary>
+    /// <summary>Allows a controller or AI to provide an already resolved target.</summary>
     public void SetCurrentTargetingData(AbilityTargetingData targetingData)
     {
         CurrentActiveAbility?.SetTargetingData(targetingData);
+    }
+
+    /// <summary>Allows a controller or AI to update the ray used by the active targeting strategy.</summary>
+    public bool SetCurrentTargetingAimRay(Ray aimRay)
+    {
+        return CurrentActiveAbility != null && CurrentActiveAbility.TrySetTargetingAimRay(aimRay);
+    }
+
+    /// <summary>Allows a controller or AI to set the active selected target.</summary>
+    public bool SetCurrentTargetingTarget(GameObject target)
+    {
+        return CurrentActiveAbility != null && CurrentActiveAbility.TrySetTargetingTarget(target);
+    }
+
+    /// <summary>Confirms the active ray or selected target.</summary>
+    public bool ConfirmCurrentTargeting()
+    {
+        return CurrentActiveAbility != null && CurrentActiveAbility.ConfirmTargeting();
     }
 }

@@ -29,19 +29,15 @@ namespace LOGIYGames.Abilities
             AbilityObjectGuidanceData data)
             : base(context, abilityObject)
         {
-            _data = data;
-
             if (abilityObject == null)
-            {
-                Debug.LogError("Guidance module requires an AbilityObject.");
-                return;
-            }
+                throw new ArgumentNullException(nameof(abilityObject));
 
+            _data = data;
             _rigidbody = abilityObject.GetComponent<Rigidbody>();
             if (_rigidbody == null)
             {
-                Debug.LogError("Guidance module requires a Rigidbody on " + abilityObject.name + ".", abilityObject);
-                return;
+                throw new InvalidOperationException(
+                    "Guidance module requires a Rigidbody on " + abilityObject.name + ".");
             }
 
             _rigidbody.isKinematic = false;
@@ -101,7 +97,6 @@ namespace LOGIYGames.Abilities
                 return;
 
             Quaternion targetRotation = Quaternion.LookRotation(targetDirection.normalized);
-
             float interpolation = Mathf.Clamp01(Mathf.Max(0f, _data.smoothingRotation) * deltaTime);
             _rigidbody.MoveRotation(Quaternion.Slerp(_rigidbody.rotation, targetRotation, interpolation));
         }

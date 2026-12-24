@@ -4,97 +4,43 @@ using UnityEngine;
 
 namespace LOGIYGames.Abilities
 {
-    /// <summary>
-    /// Input abstraction shared by player controls and AI.
-    /// Implementations may read a camera/input system or provide rays and targets
-    /// computed by an AI perception/planning system.
-    /// </summary>
-    public interface IAbilityTargetingInputProvider
-    {
-        bool TryGetAimRay(GameObject caster, out Ray ray);
-        bool TryGetSelectedTarget(GameObject caster, out GameObject target);
-        bool ConsumeConfirmation();
-    }
-
-    /// <summary>
-    /// A small mutable adapter useful for AI and for bridging project input.
-    /// Producers update the ray/target and call Confirm() when the choice is ready.
-    /// </summary>
-    public sealed class AbilityTargetingInputBuffer : IAbilityTargetingInputProvider
-    {
-        private Ray _aimRay;
-        private bool _hasAimRay;
-        private GameObject _selectedTarget;
-        private bool _confirmationRequested;
-
-        public void SetAimRay(Ray ray)
-        {
-            _aimRay = ray;
-            _hasAimRay = true;
-        }
-
-        public void SetSelectedTarget(GameObject target)
-        {
-            _selectedTarget = target;
-        }
-
-        public void Confirm()
-        {
-            _confirmationRequested = true;
-        }
-
-        public void Clear()
-        {
-            _hasAimRay = false;
-            _selectedTarget = null;
-            _confirmationRequested = false;
-        }
-
-        public bool TryGetAimRay(GameObject caster, out Ray ray)
-        {
-            ray = _aimRay;
-            return _hasAimRay;
-        }
-
-        public bool TryGetSelectedTarget(GameObject caster, out GameObject target)
-        {
-            target = _selectedTarget;
-            return target != null;
-        }
-
-        public bool ConsumeConfirmation()
-        {
-            bool confirmed = _confirmationRequested;
-            _confirmationRequested = false;
-            return confirmed;
-        }
-    }
-
     [Serializable]
     public abstract class AbilityTargetingStrategyDefinition
     {
         public abstract AbilityTargetingStrategyRuntime Create(AbilityContext context);
     }
 
+    /// <summary>
+    /// A targeting strategy resolves input into immutable-per-execution targeting
+    /// data. Input commands are delivered through AbilityRuntime, not polled from
+    /// Unity's global Input API or from project-specific provider implementations.
+    /// </summary>
     public abstract class AbilityTargetingStrategyRuntime
     {
         protected AbilityContext Context { get; }
 
-        /// <summary>
-        /// True when this strategy must produce a result before the Targeting
-        /// phase can exit. False means the phase uses AbilityStateData's exit rule.
-        /// </summary>
         public virtual bool RequiresResolution => false;
+        public virtual bool RequiresConfirmation => false;
         public virtual bool IsComplete => false;
 
         protected AbilityTargetingStrategyRuntime(AbilityContext context)
         {
-            Context = context;
+            Context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
         public virtual void Enter() { }
         public virtual void Update() { }
         public virtual void Exit() { }
+
+        public virtual bool TryResolve(
+            AbilityTargetingSession input,
+            out AbilityTargetingData targetingData,
+            out string error)
+        {
+            targetingData = null;
+            error = "This targeting strategy does not accept confirmation input.";
+            return false;
+        }
     }
 
     /// <summary>
@@ -116,8 +62,6 @@ namespace LOGIYGames.Abilities
 
         public override void Enter()
         {
-            // Do not leak data provided for a previous or pending target selection
-            // into a phase explicitly configured as "no targeting".
             Context.SetTargetingData(null);
         }
     }
@@ -134,21 +78,15 @@ namespace LOGIYGames.Abilities
 
     public sealed class SelfTargetingStrategyRuntime : AbilityTargetingStrategyRuntime
     {
-        private bool _isComplete;
-
         public override bool RequiresResolution => true;
-        public override bool IsComplete => _isComplete;
+        public override bool IsComplete => Context.TargetingData != null;
 
         public SelfTargetingStrategyRuntime(AbilityContext context) : base(context) { }
 
         public override void Enter()
         {
             if (Context.Caster == null)
-            {
-                Debug.LogError("Self-targeting failed because the caster is null.");
-                _isComplete = true;
-                return;
-            }
+                throw new InvalidOperationException("Self-targeting cannot resolve because the caster no longer exists.");
 
             Transform casterTransform = Context.Caster.transform;
             Context.SetTargetingData(new AbilityTargetingData
@@ -157,7 +95,6 @@ namespace LOGIYGames.Abilities
                 Normal = casterTransform.up,
                 Targets = new List<GameObject> { Context.Caster }
             });
-            _isComplete = true;
         }
     }
 
@@ -182,7 +119,7 @@ namespace LOGIYGames.Abilities
         public ExternalTargetingStrategyRuntime(AbilityContext context) : base(context) { }
     }
 
-    /// <summary>Uses the target selected by the project's input/AI provider.</summary>
+    /// <summary>Uses the currently selected GameObject after an explicit confirmation.</summary>
     [Serializable]
     public sealed class SelectedTargetingStrategyDefinition : AbilityTargetingStrategyDefinition
     {
@@ -194,42 +131,40 @@ namespace LOGIYGames.Abilities
 
     public sealed class SelectedTargetingStrategyRuntime : AbilityTargetingStrategyRuntime
     {
-        private bool _isComplete;
-
         public override bool RequiresResolution => true;
-        public override bool IsComplete => _isComplete || Context.TargetingData != null;
+        public override bool RequiresConfirmation => true;
+        public override bool IsComplete => Context.TargetingData != null;
 
         public SelectedTargetingStrategyRuntime(AbilityContext context) : base(context) { }
 
-        public override void Update()
+        public override bool TryResolve(
+            AbilityTargetingSession input,
+            out AbilityTargetingData targetingData,
+            out string error)
         {
-            if (IsComplete)
+            targetingData = null;
+
+            if (input == null || !input.TryGetSelectedTarget(out GameObject target) || target == null)
             {
-                _isComplete = true;
-                return;
+                error = "No valid GameObject is selected. Select a target and confirm again.";
+                return false;
             }
 
-            IAbilityTargetingInputProvider input = Context.TargetingInputProvider;
-            if (input == null || !input.TryGetSelectedTarget(Context.Caster, out GameObject target))
-                return;
-
-            if (target == null || !input.ConsumeConfirmation())
-                return;
-
             Transform targetTransform = target.transform;
-            Context.SetTargetingData(new AbilityTargetingData
+            targetingData = new AbilityTargetingData
             {
                 Position = targetTransform.position,
                 Normal = targetTransform.up,
                 Targets = new List<GameObject> { target }
-            });
-            _isComplete = true;
+            };
+            error = null;
+            return true;
         }
     }
 
     /// <summary>
-    /// Casts a ray supplied by the input/AI provider and resolves the hit object
-    /// when the provider confirms the current aim ray.
+    /// Resolves the first collider hit by the supplied aim ray when the player or
+    /// AI explicitly confirms the current aim.
     /// </summary>
     [Serializable]
     public sealed class RaycastTargetingStrategyDefinition : AbilityTargetingStrategyDefinition
@@ -253,10 +188,10 @@ namespace LOGIYGames.Abilities
         private readonly float _maxDistance;
         private readonly LayerMask _layerMask;
         private readonly QueryTriggerInteraction _triggerInteraction;
-        private bool _isComplete;
 
         public override bool RequiresResolution => true;
-        public override bool IsComplete => _isComplete || Context.TargetingData != null;
+        public override bool RequiresConfirmation => true;
+        public override bool IsComplete => Context.TargetingData != null;
 
         public RaycastTargetingStrategyRuntime(
             AbilityContext context,
@@ -265,48 +200,49 @@ namespace LOGIYGames.Abilities
             QueryTriggerInteraction triggerInteraction)
             : base(context)
         {
-            _maxDistance = maxDistance;
+            _maxDistance = Mathf.Max(0.01f, maxDistance);
             _layerMask = layerMask;
             _triggerInteraction = triggerInteraction;
         }
 
-        public override void Update()
+        public override bool TryResolve(
+            AbilityTargetingSession input,
+            out AbilityTargetingData targetingData,
+            out string error)
         {
-            if (IsComplete)
-            {
-                _isComplete = true;
-                return;
-            }
+            targetingData = null;
 
-            IAbilityTargetingInputProvider input = Context.TargetingInputProvider;
-            if (input == null || !input.TryGetAimRay(Context.Caster, out Ray ray))
-                return;
+            if (input == null || !input.TryGetAimRay(out Ray ray))
+            {
+                error = "No aim ray has been supplied. Update the aim ray and confirm again.";
+                return false;
+            }
 
             if (!Physics.Raycast(
                 ray,
                 out RaycastHit hit,
                 _maxDistance,
                 _layerMask,
-                _triggerInteraction))
-                return;
+                _triggerInteraction) || hit.collider == null)
+            {
+                error = "The aim ray did not hit a valid target within " + _maxDistance + " units.";
+                return false;
+            }
 
-            if (!input.ConsumeConfirmation() || hit.collider == null)
-                return;
-
-            Context.SetTargetingData(new AbilityTargetingData
+            targetingData = new AbilityTargetingData
             {
                 Position = hit.point,
                 Normal = hit.normal,
                 Targets = new List<GameObject> { hit.collider.gameObject }
-            });
-            _isComplete = true;
+            };
+            error = null;
+            return true;
         }
     }
 
     /// <summary>
     /// Places an ability at the intersection of the supplied aim ray and a
-    /// configurable world-space plane. No Unity Input API is used, so an AI can
-    /// provide its own ray and confirmation through the same interface.
+    /// configurable world-space plane. Players and AI use the same runtime API.
     /// </summary>
     [Serializable]
     public sealed class PlanePlacementTargetingStrategyDefinition : AbilityTargetingStrategyDefinition
@@ -334,10 +270,10 @@ namespace LOGIYGames.Abilities
         private readonly Vector3 _planePoint;
         private readonly Vector3 _planeNormal;
         private readonly float _maxDistance;
-        private bool _isComplete;
 
         public override bool RequiresResolution => true;
-        public override bool IsComplete => _isComplete || Context.TargetingData != null;
+        public override bool RequiresConfirmation => true;
+        public override bool IsComplete => Context.TargetingData != null;
 
         public PlanePlacementTargetingStrategyRuntime(
             AbilityContext context,
@@ -350,35 +286,39 @@ namespace LOGIYGames.Abilities
             _planeNormal = planeNormal.sqrMagnitude > 0.0001f
                 ? planeNormal.normalized
                 : Vector3.up;
-            _maxDistance = maxDistance;
+            _maxDistance = Mathf.Max(0.01f, maxDistance);
         }
 
-        public override void Update()
+        public override bool TryResolve(
+            AbilityTargetingSession input,
+            out AbilityTargetingData targetingData,
+            out string error)
         {
-            if (IsComplete)
+            targetingData = null;
+
+            if (input == null || !input.TryGetAimRay(out Ray ray))
             {
-                _isComplete = true;
-                return;
+                error = "No aim ray has been supplied. Update the aim ray and confirm again.";
+                return false;
             }
 
-            IAbilityTargetingInputProvider input = Context.TargetingInputProvider;
-            if (input == null || !input.TryGetAimRay(Context.Caster, out Ray ray))
-                return;
-
             Plane plane = new Plane(_planeNormal, _planePoint);
-            if (!plane.Raycast(ray, out float distance) || distance < 0f || distance > _maxDistance)
-                return;
+            if (!plane.Raycast(ray, out float distance) ||
+                distance < 0f ||
+                distance > _maxDistance)
+            {
+                error = "The aim ray does not intersect the placement plane within " + _maxDistance + " units.";
+                return false;
+            }
 
-            if (!input.ConsumeConfirmation())
-                return;
-
-            Context.SetTargetingData(new AbilityTargetingData
+            targetingData = new AbilityTargetingData
             {
                 Position = ray.GetPoint(distance),
                 Normal = _planeNormal,
                 Targets = new List<GameObject>()
-            });
-            _isComplete = true;
+            };
+            error = null;
+            return true;
         }
     }
 }
