@@ -11,7 +11,7 @@ namespace LOGIYGames.Abilities
     }
 
     /// <summary>
-    /// A targeting strategy resolves input into immutable-per-execution targeting
+    /// A targeting strategy resolves input into execution-scoped targeting
     /// data. Input commands are delivered through AbilityRuntime, not polled from
     /// Unity's global Input API or from project-specific provider implementations.
     /// </summary>
