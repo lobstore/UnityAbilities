@@ -108,7 +108,7 @@ namespace LOGIYGames.Abilities
                 return false;
             }
 
-            ray.direction /= Mathf.Sqrt(directionLength);
+            ray = new Ray(ray.origin, ray.direction / Mathf.Sqrt(directionLength));
             RaycastHit[] hits = Physics.RaycastAll(
                 ray,
                 _maxDistance,
