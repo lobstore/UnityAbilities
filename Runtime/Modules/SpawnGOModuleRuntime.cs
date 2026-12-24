@@ -59,9 +59,21 @@ namespace LOGIYGames.Abilities
 
         public override void Exit()
         {
-            base.Exit();
-            BeforeDestroyStateExitObjects();
-            DestroyStateExitObjects();
+            try
+            {
+                base.Exit();
+            }
+            finally
+            {
+                try
+                {
+                    BeforeDestroyStateExitObjects();
+                }
+                finally
+                {
+                    DestroyStateExitObjects();
+                }
+            }
         }
 
         private List<SpawnPoint> ResolveSpawnPoints()

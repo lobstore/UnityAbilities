@@ -58,6 +58,10 @@ namespace LOGIYGames.Abilities
                 }
                 catch
                 {
+                    // The failing module may already have acquired resources too.
+                    try { _modules[i].Exit(); }
+                    catch (Exception cleanupException) { Debug.LogException(cleanupException, Context != null ? Context.Caster : null); }
+
                     // A partially-entered phase must not keep earlier modules alive.
                     for (int j = i - 1; j >= 0; j--)
                     {

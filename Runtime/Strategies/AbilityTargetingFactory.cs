@@ -65,6 +65,9 @@ namespace LOGIYGames.Abilities
         {
             try
             {
+                if (_targetingStrategy != null && _targetingStrategy.RequiresResolution)
+                    Context.TargetingInputProvider?.ConsumeConfirmation();
+
                 _targetingStrategy?.Exit();
             }
             finally
