@@ -96,5 +96,11 @@ namespace LOGIYGames.Abilities
             // result; the phase timer is not an implicit confirmation.
             return _targetingStrategy.IsComplete;
         }
+
+        protected override void TransitionRules()
+        {
+            // Keep the existing fixed phase flow: Targeting -> Casting.
+            TransitionTo(Context.AbilityDefinition.Casting);
+        }
     }
 }
