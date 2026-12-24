@@ -178,15 +178,38 @@ namespace LOGIYGames.Abilities
         }
 
         /// <summary>
-        /// Supply targeting data before activation (useful for AI), or replace
-        /// the current execution's data while it is running.
+        /// Supplies resolved targeting data before activation, or while an
+        /// ExternalTargetingStrategy is active. Other strategies own their result.
         /// </summary>
         public void SetTargetingData(AbilityTargetingData targetingData)
         {
-            if (IsRunning && _context != null)
-                _context.SetTargetingData(targetingData);
-            else
+            TrySetTargetingData(targetingData);
+        }
+
+        /// <summary>
+        /// Attempts to supply externally resolved targeting data.
+        /// Returns false when an execution is active outside ExternalTargeting.
+        /// </summary>
+        public bool TrySetTargetingData(AbilityTargetingData targetingData)
+        {
+            if (!IsRunning)
+            {
                 _pendingTargetingData = targetingData != null ? targetingData.Copy() : null;
+                return true;
+            }
+
+            AbilityTargetingRuntime targetingRuntime =
+                _stateMachine?.CurrentState?.Strategy as AbilityTargetingRuntime;
+
+            if (_context == null ||
+                targetingRuntime == null ||
+                !targetingRuntime.AcceptsExternalTargetingData)
+            {
+                return false;
+            }
+
+            _context.SetTargetingData(targetingData);
+            return true;
         }
 
         /// <summary>Supplies the current world-space aim ray while the Targeting phase is active.</summary>

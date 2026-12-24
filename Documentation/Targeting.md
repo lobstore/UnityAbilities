@@ -40,7 +40,7 @@ For a selected GameObject:
     abilityRuntime.TrySetTargetingTarget(target);
     abilityRuntime.ConfirmTargeting();
 
-For an AI that already has a resolved target, set the data before activation or while the ability is in its Targeting phase, and select ExternalTargetingStrategyDefinition:
+For an AI that already has a resolved target, set the data before activation or while the ability is in its Targeting phase, and select ExternalTargetingStrategyDefinition. During an active execution, only ExternalTargetingStrategyDefinition accepts SetTargetingData; confirmation-driven strategies resolve their own fresh result and discard data left over from earlier activations:
 
     abilityRuntime.SetTargetingData(new AbilityTargetingData
     {
@@ -49,4 +49,4 @@ For an AI that already has a resolved target, set the data before activation or 
         Targets = new List<GameObject> { target }
     });
 
-Targeting data is copied into the execution context when supplied, including a copy of the target list. Each activation gets a fresh context and state machine; spawned AbilityObjects retain the context from the activation that created them.
+Targeting data is copied into the execution context when supplied, including a copy of the target list. Each activation gets a fresh context and state machine; spawned AbilityObjects retain the context from the activation that created them. AbilityObject initialization with the Time option is timed from that individual object's spawn and continues independently of the ability phase.

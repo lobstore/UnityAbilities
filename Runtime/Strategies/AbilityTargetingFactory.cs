@@ -56,17 +56,37 @@ namespace LOGIYGames.Abilities
                 throw new ArgumentNullException(nameof(targetingStrategy));
         }
 
+        public bool AcceptsExternalTargetingData =>
+            _targetingStrategy is ExternalTargetingStrategyRuntime;
+
         public override void Enter()
         {
             Context.TargetingSession.Begin();
             try
             {
+                // A confirmation-driven strategy must resolve a fresh result
+                // for this targeting phase, never reuse data from an earlier call.
+                if (_targetingStrategy.RequiresConfirmation)
+                    Context.SetTargetingData(null);
+
                 _targetingStrategy.Enter();
                 base.Enter();
             }
             catch
             {
-                Context.TargetingSession.End();
+                try
+                {
+                    _targetingStrategy.Exit();
+                }
+                catch (Exception cleanupException)
+                {
+                    Debug.LogException(cleanupException, Context.Caster);
+                }
+                finally
+                {
+                    Context.TargetingSession.End();
+                }
+
                 throw;
             }
         }

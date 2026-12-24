@@ -90,20 +90,34 @@ namespace LOGIYGames.Abilities
             }
 
             SpawnedAbilityObject record = new SpawnedAbilityObject(abilityObject);
-            _spawnedObjects.Add(record);
 
-            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Instant)
-                Initialize(record);
+            switch (_data.initializationType)
+            {
+                case AbilityObjectSpawnData.AOInitializationType.Instant:
+                    Initialize(record);
+                    break;
+
+                case AbilityObjectSpawnData.AOInitializationType.Time:
+                    abilityObject.InitializeAfterDelay(Mathf.Max(0f, _data.time), Context);
+                    record.Initialized = true;
+                    break;
+
+                case AbilityObjectSpawnData.AOInitializationType.Animation:
+                case AbilityObjectSpawnData.AOInitializationType.StateExit:
+                    _spawnedObjects.Add(record);
+                    break;
+            }
         }
 
-        public override void Update()
+        public override void Exit()
         {
-            base.Update();
-
-            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Time &&
-                Timer.CurrentTime >= Mathf.Max(0f, _data.time))
+            try
             {
-                InitializePending();
+                base.Exit();
+            }
+            finally
+            {
+                _spawnedObjects.Clear();
             }
         }
 

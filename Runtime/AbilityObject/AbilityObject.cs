@@ -10,6 +10,9 @@ namespace LOGIYGames.Abilities
         private readonly List<AbilityObjectModuleRuntime> _modules = new List<AbilityObjectModuleRuntime>();
         private bool _initializing;
         private bool _initialized;
+        private bool _initializationScheduled;
+        private float _pendingInitializationTime;
+        private AbilityContext _pendingInitializationContext;
 
         public bool IsInitialized => _initialized;
 
@@ -58,8 +61,57 @@ namespace LOGIYGames.Abilities
             }
         }
 
+        /// <summary>
+        /// Schedules initialization relative to this object's creation time.
+        /// The timer belongs to the spawned object, not to the ability phase that spawned it.
+        /// </summary>
+        public void InitializeAfterDelay(float delay, AbilityContext context)
+        {
+            if (context == null)
+                throw new ArgumentNullException(nameof(context));
+
+            if (_initialized)
+                return;
+
+            if (_initializing)
+                throw new InvalidOperationException("AbilityObject initialization is already in progress.");
+
+            if (_initializationScheduled)
+                return;
+
+            delay = Mathf.Max(0f, delay);
+            if (delay <= 0f)
+            {
+                Initialize(context);
+                return;
+            }
+
+            _pendingInitializationContext = context;
+            _pendingInitializationTime = Time.time + delay;
+            _initializationScheduled = true;
+        }
+
         private void Update()
         {
+            if (_initializationScheduled && Time.time >= _pendingInitializationTime)
+            {
+                AbilityContext context = _pendingInitializationContext;
+                _pendingInitializationContext = null;
+                _initializationScheduled = false;
+
+                try
+                {
+                    if (context != null && !_initialized)
+                        Initialize(context);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, this);
+                    Destroy(gameObject);
+                    return;
+                }
+            }
+
             if (!_initialized)
                 return;
 
@@ -105,6 +157,8 @@ namespace LOGIYGames.Abilities
 
         private void OnDestroy()
         {
+            _pendingInitializationContext = null;
+            _initializationScheduled = false;
             DisposeModules();
             _initialized = false;
         }

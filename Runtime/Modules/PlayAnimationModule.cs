@@ -94,8 +94,26 @@ namespace LOGIYGames.Abilities
 
         public override void Exit()
         {
-            base.Exit();
-            RestoreAnimatorSettings();
+            try
+            {
+                base.Exit();
+            }
+            finally
+            {
+                RestoreAnimatorSettings();
+            }
+        }
+
+        protected override void OnAbortEnter()
+        {
+            try
+            {
+                base.OnAbortEnter();
+            }
+            finally
+            {
+                RestoreAnimatorSettings();
+            }
         }
 
         private void RestoreAnimatorSettings()
