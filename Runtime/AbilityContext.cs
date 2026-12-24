@@ -14,6 +14,7 @@ namespace LOGIYGames.Abilities
         public AbilityStateMachine StateMachine { get; private set; }
         public GameObject Caster { get; private set; }
         public AbilityTargetingData TargetingData { get; private set; }
+        public AbilityTargetingResult TargetingResult { get; private set; }
         public Animator Animator { get; private set; }
         public AbilityTargetingSession TargetingSession { get; } = new AbilityTargetingSession();
 
@@ -28,12 +29,25 @@ namespace LOGIYGames.Abilities
             Caster = caster;
             StateMachine = stateMachine;
             Animator = animator;
-            TargetingData = targetingData != null ? targetingData.Copy() : null;
+            SetTargetingData(targetingData);
         }
 
+        /// <summary>
+        /// Legacy data setter retained for existing game code and modules.
+        /// The immutable result is updated at the same time.
+        /// </summary>
         public void SetTargetingData(AbilityTargetingData targetingData)
         {
             TargetingData = targetingData != null ? targetingData.Copy() : null;
+            TargetingResult = AbilityTargetingResult.FromAbilityTargetingData(TargetingData);
+        }
+
+        public void SetTargetingResult(AbilityTargetingResult targetingResult)
+        {
+            TargetingResult = targetingResult;
+            TargetingData = targetingResult != null
+                ? targetingResult.ToAbilityTargetingData()
+                : null;
         }
     }
 

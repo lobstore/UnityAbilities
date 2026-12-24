@@ -50,3 +50,41 @@ For an AI that already has a resolved target, set the data before activation or 
     });
 
 Targeting data is copied into the execution context when supplied, including a copy of the target list. Each activation gets a fresh context and state machine; spawned AbilityObjects retain the context from the activation that created them. AbilityObject initialization with the Time option is timed from that individual object's spawn and continues independently of the ability phase.
+
+
+## Targetable objects and resolvers
+
+Raycast and Selected strategies use an IAbilityTargetResolver. The default Physics resolver keeps
+legacy behavior: if a hit GameObject has no target component, that GameObject itself is returned.
+It always skips the caster's own collider hierarchy.
+
+Add AbilityTargetable to the logical root of objects that should be resolved as a single target.
+Child colliders are mapped to that root. Optionally assign a Target Point transform to control the
+position and orientation used by Selected targeting.
+
+A project may implement IAbilityTarget on a custom MonoBehaviour to provide custom validity rules:
+
+    public sealed class EnemyAbilityTarget : MonoBehaviour, IAbilityTarget
+    {
+        public GameObject TargetObject => gameObject;
+        public Transform TargetTransform => transform;
+
+        public bool IsValidTarget(GameObject caster)
+        {
+            return caster != gameObject && IsAlive;
+        }
+
+        private bool IsAlive => true; // Replace with the project's health/state check.
+    }
+
+For strict marker-based selection, assign PhysicsAbilityTargetResolverDefinition to the resolver
+field on a Raycast or Selected strategy. Its Require Targetable option rejects unmarked colliders.
+The definition also exposes distance, layer mask, trigger interaction and caster exclusion.
+
+Custom projects can implement IAbilityTargetResolver and AbilityTargetResolverDefinition to provide
+team-aware, visibility-aware, lock-on, networked or non-Physics target resolution.
+
+AbilityTargetingResult is the immutable runtime representation of a resolved selection. It exposes
+position, normal, canonical target GameObjects, hit distance and optional hit collider. AbilityContext
+also keeps the legacy AbilityTargetingData API so existing spawn, guidance and project code remains
+compatible.

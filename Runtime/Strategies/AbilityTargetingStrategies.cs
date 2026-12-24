@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -32,6 +31,27 @@ namespace LOGIYGames.Abilities
         public virtual void Update() { }
         public virtual void Exit() { }
 
+        /// <summary>
+        /// Preferred immutable-result API. The default bridge keeps existing custom
+        /// strategies that override the legacy AbilityTargetingData method working.
+        /// </summary>
+        public virtual bool TryResolveResult(
+            AbilityTargetingSession input,
+            out AbilityTargetingResult result,
+            out string error)
+        {
+            result = null;
+            if (!TryResolve(input, out AbilityTargetingData legacyData, out error) ||
+                legacyData == null)
+                return false;
+
+            result = AbilityTargetingResult.FromAbilityTargetingData(legacyData);
+            return result != null;
+        }
+
+        /// <summary>
+        /// Legacy extension point. New strategies should override TryResolveResult.
+        /// </summary>
         public virtual bool TryResolve(
             AbilityTargetingSession input,
             out AbilityTargetingData targetingData,
@@ -79,7 +99,7 @@ namespace LOGIYGames.Abilities
     public sealed class SelfTargetingStrategyRuntime : AbilityTargetingStrategyRuntime
     {
         public override bool RequiresResolution => true;
-        public override bool IsComplete => Context.TargetingData != null;
+        public override bool IsComplete => Context.TargetingResult != null;
 
         public SelfTargetingStrategyRuntime(AbilityContext context) : base(context) { }
 
@@ -89,12 +109,10 @@ namespace LOGIYGames.Abilities
                 throw new InvalidOperationException("Self-targeting cannot resolve because the caster no longer exists.");
 
             Transform casterTransform = Context.Caster.transform;
-            Context.SetTargetingData(new AbilityTargetingData
-            {
-                Position = casterTransform.position,
-                Normal = casterTransform.up,
-                Targets = new List<GameObject> { Context.Caster }
-            });
+            Context.SetTargetingResult(new AbilityTargetingResult(
+                casterTransform.position,
+                casterTransform.up,
+                new[] { Context.Caster }));
         }
     }
 
@@ -123,42 +141,63 @@ namespace LOGIYGames.Abilities
     [Serializable]
     public sealed class SelectedTargetingStrategyDefinition : AbilityTargetingStrategyDefinition
     {
+        [SerializeReference] private AbilityTargetResolverDefinition resolverDefinition;
+
         public override AbilityTargetingStrategyRuntime Create(AbilityContext context)
         {
-            return new SelectedTargetingStrategyRuntime(context);
+            IAbilityTargetResolver resolver = resolverDefinition != null
+                ? resolverDefinition.Create(context.Caster)
+                : new PhysicsAbilityTargetResolver(context.Caster);
+
+            if (resolver == null)
+                throw new InvalidOperationException("The selected-target resolver definition returned null.");
+
+            return new SelectedTargetingStrategyRuntime(context, resolver);
         }
     }
 
     public sealed class SelectedTargetingStrategyRuntime : AbilityTargetingStrategyRuntime
     {
+        private readonly IAbilityTargetResolver _resolver;
+
         public override bool RequiresResolution => true;
         public override bool RequiresConfirmation => true;
-        public override bool IsComplete => Context.TargetingData != null;
+        public override bool IsComplete => Context.TargetingResult != null;
 
-        public SelectedTargetingStrategyRuntime(AbilityContext context) : base(context) { }
+        public SelectedTargetingStrategyRuntime(AbilityContext context)
+            : this(context, new PhysicsAbilityTargetResolver(context != null ? context.Caster : null)) { }
+
+        public SelectedTargetingStrategyRuntime(
+            AbilityContext context,
+            IAbilityTargetResolver resolver)
+            : base(context)
+        {
+            _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
+        }
+
+        public override bool TryResolveResult(
+            AbilityTargetingSession input,
+            out AbilityTargetingResult result,
+            out string error)
+        {
+            result = null;
+            if (input == null || !input.TryGetSelectedTarget(out GameObject target))
+            {
+                error = "No valid GameObject is selected. Select a target and confirm again.";
+                return false;
+            }
+
+            return _resolver.TryResolveSelected(target, out result, out error);
+        }
 
         public override bool TryResolve(
             AbilityTargetingSession input,
             out AbilityTargetingData targetingData,
             out string error)
         {
-            targetingData = null;
-
-            if (input == null || !input.TryGetSelectedTarget(out GameObject target) || target == null)
-            {
-                error = "No valid GameObject is selected. Select a target and confirm again.";
-                return false;
-            }
-
-            Transform targetTransform = target.transform;
-            targetingData = new AbilityTargetingData
-            {
-                Position = targetTransform.position,
-                Normal = targetTransform.up,
-                Targets = new List<GameObject> { target }
-            };
-            error = null;
-            return true;
+            bool success = TryResolveResult(input, out AbilityTargetingResult result, out error);
+            targetingData = success && result != null ? result.ToAbilityTargetingData() : null;
+            return success;
         }
     }
 
@@ -172,14 +211,29 @@ namespace LOGIYGames.Abilities
         [SerializeField, Min(0.01f)] private float maxDistance = 100f;
         [SerializeField] private LayerMask layerMask = ~0;
         [SerializeField] private QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction.Ignore;
+        [SerializeReference] private AbilityTargetResolverDefinition resolverDefinition;
 
         public override AbilityTargetingStrategyRuntime Create(AbilityContext context)
         {
+            IAbilityTargetResolver resolver = resolverDefinition != null
+                ? resolverDefinition.Create(context.Caster)
+                : new PhysicsAbilityTargetResolver(
+                    context.Caster,
+                    Mathf.Max(0.01f, maxDistance),
+                    layerMask,
+                    triggerInteraction,
+                    requireTargetable: false,
+                    excludeCaster: true);
+
+            if (resolver == null)
+                throw new InvalidOperationException("The raycast resolver definition returned null.");
+
             return new RaycastTargetingStrategyRuntime(
                 context,
                 Mathf.Max(0.01f, maxDistance),
                 layerMask,
-                triggerInteraction);
+                triggerInteraction,
+                resolver);
         }
     }
 
@@ -188,21 +242,59 @@ namespace LOGIYGames.Abilities
         private readonly float _maxDistance;
         private readonly LayerMask _layerMask;
         private readonly QueryTriggerInteraction _triggerInteraction;
+        private readonly IAbilityTargetResolver _resolver;
 
         public override bool RequiresResolution => true;
         public override bool RequiresConfirmation => true;
-        public override bool IsComplete => Context.TargetingData != null;
+        public override bool IsComplete => Context.TargetingResult != null;
 
         public RaycastTargetingStrategyRuntime(
             AbilityContext context,
             float maxDistance,
             LayerMask layerMask,
             QueryTriggerInteraction triggerInteraction)
+            : this(
+                context,
+                maxDistance,
+                layerMask,
+                triggerInteraction,
+                new PhysicsAbilityTargetResolver(
+                    context != null ? context.Caster : null,
+                    maxDistance,
+                    layerMask,
+                    triggerInteraction,
+                    requireTargetable: false,
+                    excludeCaster: true))
+        {
+        }
+
+        public RaycastTargetingStrategyRuntime(
+            AbilityContext context,
+            float maxDistance,
+            LayerMask layerMask,
+            QueryTriggerInteraction triggerInteraction,
+            IAbilityTargetResolver resolver)
             : base(context)
         {
             _maxDistance = Mathf.Max(0.01f, maxDistance);
             _layerMask = layerMask;
             _triggerInteraction = triggerInteraction;
+            _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
+        }
+
+        public override bool TryResolveResult(
+            AbilityTargetingSession input,
+            out AbilityTargetingResult result,
+            out string error)
+        {
+            result = null;
+            if (input == null || !input.TryGetAimRay(out Ray ray))
+            {
+                error = "No aim ray has been supplied. Update the aim ray and confirm again.";
+                return false;
+            }
+
+            return _resolver.TryResolveRay(ray, out result, out error);
         }
 
         public override bool TryResolve(
@@ -210,33 +302,9 @@ namespace LOGIYGames.Abilities
             out AbilityTargetingData targetingData,
             out string error)
         {
-            targetingData = null;
-
-            if (input == null || !input.TryGetAimRay(out Ray ray))
-            {
-                error = "No aim ray has been supplied. Update the aim ray and confirm again.";
-                return false;
-            }
-
-            if (!Physics.Raycast(
-                ray,
-                out RaycastHit hit,
-                _maxDistance,
-                _layerMask,
-                _triggerInteraction) || hit.collider == null)
-            {
-                error = "The aim ray did not hit a valid target within " + _maxDistance + " units.";
-                return false;
-            }
-
-            targetingData = new AbilityTargetingData
-            {
-                Position = hit.point,
-                Normal = hit.normal,
-                Targets = new List<GameObject> { hit.collider.gameObject }
-            };
-            error = null;
-            return true;
+            bool success = TryResolveResult(input, out AbilityTargetingResult result, out error);
+            targetingData = success && result != null ? result.ToAbilityTargetingData() : null;
+            return success;
         }
     }
 
@@ -273,7 +341,7 @@ namespace LOGIYGames.Abilities
 
         public override bool RequiresResolution => true;
         public override bool RequiresConfirmation => true;
-        public override bool IsComplete => Context.TargetingData != null;
+        public override bool IsComplete => Context.TargetingResult != null;
 
         public PlanePlacementTargetingStrategyRuntime(
             AbilityContext context,
@@ -289,12 +357,12 @@ namespace LOGIYGames.Abilities
             _maxDistance = Mathf.Max(0.01f, maxDistance);
         }
 
-        public override bool TryResolve(
+        public override bool TryResolveResult(
             AbilityTargetingSession input,
-            out AbilityTargetingData targetingData,
+            out AbilityTargetingResult result,
             out string error)
         {
-            targetingData = null;
+            result = null;
 
             if (input == null || !input.TryGetAimRay(out Ray ray))
             {
@@ -311,14 +379,23 @@ namespace LOGIYGames.Abilities
                 return false;
             }
 
-            targetingData = new AbilityTargetingData
-            {
-                Position = ray.GetPoint(distance),
-                Normal = _planeNormal,
-                Targets = new List<GameObject>()
-            };
+            result = new AbilityTargetingResult(
+                ray.GetPoint(distance),
+                _planeNormal,
+                new GameObject[0],
+                distance);
             error = null;
             return true;
+        }
+
+        public override bool TryResolve(
+            AbilityTargetingSession input,
+            out AbilityTargetingData targetingData,
+            out string error)
+        {
+            bool success = TryResolveResult(input, out AbilityTargetingResult result, out error);
+            targetingData = success && result != null ? result.ToAbilityTargetingData() : null;
+            return success;
         }
     }
 }

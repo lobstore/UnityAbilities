@@ -101,14 +101,14 @@ namespace LOGIYGames.Abilities
             {
                 if (!_targetingStrategy.TryResolve(
                     Context.TargetingSession,
-                    out AbilityTargetingData targetingData,
-                    out string error) || targetingData == null)
+                    out AbilityTargetingResult targetingResult,
+                    out string error) || targetingResult == null)
                 {
                     Context.TargetingSession.ReportError(error);
                 }
                 else
                 {
-                    Context.SetTargetingData(targetingData);
+                    Context.SetTargetingResult(targetingResult);
                     Context.TargetingSession.ClearError();
                 }
             }
