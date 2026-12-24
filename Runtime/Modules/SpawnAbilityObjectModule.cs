@@ -1,10 +1,10 @@
 using Alchemy.Inspector;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
 {
-
     [Serializable]
     public class AbilityObjectSpawnData
     {
@@ -12,6 +12,7 @@ namespace LOGIYGames.Abilities
         public AOInitializationType initializationType;
         [ShowIf(nameof(IsInitializationByTime))] public float time;
         [ShowIf(nameof(IsInitializationByAnimation))] public string animationEventName;
+
         public enum AOInitializationType
         {
             Instant,
@@ -23,82 +24,127 @@ namespace LOGIYGames.Abilities
         private bool IsInitializationByAnimation => initializationType == AOInitializationType.Animation;
         private bool IsInitializationByTime => initializationType == AOInitializationType.Time;
     }
+
     [Serializable]
     public class AbilityObjectSpawnModuleDefinition : ModuleDefinition
     {
-        [SerializeField] AbilityObjectSpawnModuleData data;
+        [SerializeField] private AbilityObjectSpawnModuleData data = new AbilityObjectSpawnModuleData();
+
         public override ModuleRuntime Create(AbilityContext context)
         {
-            return new SpawnAbilityObjectRuntime(context, data);
+            return new SpawnAbilityObjectRuntime(
+                context,
+                data ?? new AbilityObjectSpawnModuleData());
         }
     }
+
     [Serializable]
     public class AbilityObjectSpawnModuleData : SpawnModuleData
     {
-        public AbilityObjectSpawnData abilityObjectData;
+        public AbilityObjectSpawnData abilityObjectData = new AbilityObjectSpawnData();
     }
+
     public sealed class SpawnAbilityObjectRuntime : SpawnGOModuleRuntime
     {
-        AbilityObjectSpawnData _data;
-        AbilityObject instance;
-        private bool initialized;
-
-        public SpawnAbilityObjectRuntime(AbilityContext context, AbilityObjectSpawnModuleData spawnData) : base(context, spawnData)
+        private sealed class SpawnedAbilityObject
         {
-            _data = spawnData.abilityObjectData;
+            public AbilityObject Instance;
+            public bool Initialized;
+
+            public SpawnedAbilityObject(AbilityObject instance)
+            {
+                Instance = instance;
+            }
+        }
+
+        private readonly AbilityObjectSpawnData _data;
+        private readonly List<SpawnedAbilityObject> _spawnedObjects =
+            new List<SpawnedAbilityObject>();
+
+        public SpawnAbilityObjectRuntime(
+            AbilityContext context,
+            AbilityObjectSpawnModuleData spawnData)
+            : base(context, spawnData)
+        {
+            _data = spawnData?.abilityObjectData ?? new AbilityObjectSpawnData
+            {
+                initializationType = AbilityObjectSpawnData.AOInitializationType.Instant
+            };
         }
 
         protected override GameObject CreateSpawnedObject(SpawnPoint point)
         {
             if (_data.prefab == null)
+            {
+                Debug.LogError("AbilityObject spawn module has no prefab.");
                 return null;
+            }
 
             return UnityEngine.Object.Instantiate(_data.prefab, point.Position, point.Rotation);
         }
+
         protected override void OnSpawned(GameObject instanceGO, SpawnPoint point)
         {
             base.OnSpawned(instanceGO, point);
-            instance = instanceGO.GetComponent<AbilityObject>();
-            switch (_data.initializationType)
+
+            AbilityObject abilityObject = instanceGO.GetComponent<AbilityObject>();
+            if (abilityObject == null)
             {
-                case AbilityObjectSpawnData.AOInitializationType.Instant:
-                    instance?.Initialize(Context);
-                    initialized = true;
-                    break;
-                default:
-                    break;
+                Debug.LogError(
+                    "Spawned prefab " + instanceGO.name + " does not contain an AbilityObject component.",
+                    instanceGO);
+                return;
             }
 
+            SpawnedAbilityObject record = new SpawnedAbilityObject(abilityObject);
+            _spawnedObjects.Add(record);
+
+            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Instant)
+                Initialize(record);
         }
+
         public override void Update()
         {
             base.Update();
-            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Time && !initialized)
+
+            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Time &&
+                Timer.CurrentTime >= Mathf.Max(0f, _data.time))
             {
-                if (Timer.CurrentTime >= _data.time)
-                {
-                    instance?.Initialize(Context);
-                    initialized = true;
-                }
+                InitializePending();
             }
         }
+
         public override void OnAnimationEvent(string eventName)
         {
             base.OnAnimationEvent(eventName);
-            if(_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Animation && eventName == _data.animationEventName)
+
+            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Animation &&
+                !string.IsNullOrEmpty(_data.animationEventName) &&
+                eventName == _data.animationEventName)
             {
-                instance?.Initialize(Context);
-                initialized = true;
+                InitializePending();
             }
         }
-        public override void Exit()
+
+        protected override void BeforeDestroyStateExitObjects()
         {
-            base.Exit();
             if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.StateExit)
-            {
-                instance?.Initialize(Context);
-                initialized = true;
-            }
+                InitializePending();
+        }
+
+        private void InitializePending()
+        {
+            for (int i = 0; i < _spawnedObjects.Count; i++)
+                Initialize(_spawnedObjects[i]);
+        }
+
+        private void Initialize(SpawnedAbilityObject record)
+        {
+            if (record == null || record.Initialized || record.Instance == null)
+                return;
+
+            record.Instance.Initialize(Context);
+            record.Initialized = record.Instance.IsInitialized;
         }
     }
 }

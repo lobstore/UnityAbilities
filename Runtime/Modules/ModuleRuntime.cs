@@ -12,7 +12,7 @@ namespace LOGIYGames.Abilities
 
         protected ModuleRuntime(AbilityContext context, ModuleData data)
         {
-            _data = data.baseData;
+            _data = data?.baseData ?? new AbilityStateStrategyModuleTriggerData();
             Context = context;
             Timer = new StopwatchTimer();
         }

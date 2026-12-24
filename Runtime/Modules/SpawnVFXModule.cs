@@ -7,31 +7,36 @@ namespace LOGIYGames.Abilities
     [Serializable]
     public struct VFXData
     {
-       [AssetsOnly] public GameObject prefab;
+        [AssetsOnly] public GameObject prefab;
     }
+
     [Serializable]
     public class SpawnVFXModuleData : SpawnModuleData
     {
         public VFXData vfxData;
     }
+
     [Serializable]
     public sealed class SpawnVFXModuleDefinition : ModuleDefinition
     {
-        [SerializeField]
-        private SpawnVFXModuleData Data;
+        [SerializeField] private SpawnVFXModuleData Data = new SpawnVFXModuleData();
 
         public override ModuleRuntime Create(AbilityContext context)
         {
-            return new SpawnVFXModuleRuntime(context, Data);
+            return new SpawnVFXModuleRuntime(
+                context,
+                Data ?? new SpawnVFXModuleData());
         }
     }
+
     public sealed class SpawnVFXModuleRuntime : SpawnGOModuleRuntime
     {
-        VFXData _data;
+        private readonly VFXData _data;
 
-        public SpawnVFXModuleRuntime(AbilityContext context, SpawnVFXModuleData spawnData) : base(context, spawnData)
+        public SpawnVFXModuleRuntime(AbilityContext context, SpawnVFXModuleData spawnData)
+            : base(context, spawnData)
         {
-            _data = spawnData.vfxData;
+            _data = spawnData != null ? spawnData.vfxData : new VFXData();
         }
 
         protected override GameObject CreateSpawnedObject(SpawnPoint point)
@@ -42,5 +47,4 @@ namespace LOGIYGames.Abilities
             return UnityEngine.Object.Instantiate(_data.prefab, point.Position, point.Rotation);
         }
     }
-
 }

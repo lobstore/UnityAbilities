@@ -11,9 +11,12 @@ namespace LOGIYGames.Abilities
         public AbilityStateStrategyModuleTrigger TriggerType;
 
         [FormerlySerializedAs("triggerTime")]
-        [ShowIf(nameof(IsTimeTrigger))] [Min(0f)] public float TriggerTime;
+        [ShowIf(nameof(IsTimeTrigger))]
+        [Min(0f)]
+        public float TriggerTime;
 
-        [ShowIf(nameof(IsAnimationEventTrigger))] public string AnimationEventName;
+        [ShowIf(nameof(IsAnimationEventTrigger))]
+        public string AnimationEventName;
 
         public enum AbilityStateStrategyModuleTrigger
         {
@@ -22,12 +25,14 @@ namespace LOGIYGames.Abilities
             OnTime,
             OnAnimationEvent
         }
+
         private bool IsTimeTrigger() => TriggerType == AbilityStateStrategyModuleTrigger.OnTime;
         private bool IsAnimationEventTrigger() => TriggerType == AbilityStateStrategyModuleTrigger.OnAnimationEvent;
     }
+
     [Serializable]
     public class ModuleData
     {
-        public AbilityStateStrategyModuleTriggerData baseData;
+        public AbilityStateStrategyModuleTriggerData baseData = new AbilityStateStrategyModuleTriggerData();
     }
 }

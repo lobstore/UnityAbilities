@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -10,6 +8,7 @@ namespace LOGIYGames.Abilities
     {
         public float smoothingRotation;
         public GuidanceType guidanceType;
+
         public enum GuidanceType
         {
             Target,
@@ -20,62 +19,107 @@ namespace LOGIYGames.Abilities
 
     public class AbilityObjectGuidanceModuleRuntime : AbilityObjectModuleRuntime
     {
-        Rigidbody rb;
-        AbilityObjectGuidanceData _data;
-        Vector3 casterForward;
-        public AbilityObjectGuidanceModuleRuntime(AbilityContext context, AbilityObject abilityObject, AbilityObjectGuidanceData data) : base(context, abilityObject)
+        private readonly Rigidbody _rigidbody;
+        private readonly AbilityObjectGuidanceData _data;
+        private readonly Vector3 _casterForward;
+
+        public AbilityObjectGuidanceModuleRuntime(
+            AbilityContext context,
+            AbilityObject abilityObject,
+            AbilityObjectGuidanceData data)
+            : base(context, abilityObject)
         {
             _data = data;
-            rb = AbilityObject.GetComponent<Rigidbody>();
-            rb.isKinematic = false;
-            casterForward = context.Caster.transform.forward;
+
+            if (abilityObject == null)
+            {
+                Debug.LogError("Guidance module requires an AbilityObject.");
+                return;
+            }
+
+            _rigidbody = abilityObject.GetComponent<Rigidbody>();
+            if (_rigidbody == null)
+            {
+                Debug.LogError("Guidance module requires a Rigidbody on " + abilityObject.name + ".", abilityObject);
+                return;
+            }
+
+            _rigidbody.isKinematic = false;
+            _casterForward = context != null && context.Caster != null
+                ? context.Caster.transform.forward
+                : abilityObject.transform.forward;
         }
+
         public override void PhysicsUpdate(float deltaTime)
         {
-            base.PhysicsUpdate(deltaTime);
-            var targetingData = Context.TargetingData;
-            Vector3 targetDirection = AbilityObject.transform.forward;
+            if (_rigidbody == null || AbilityObject == null || Context == null)
+                return;
+
+            Vector3 targetDirection;
+            AbilityTargetingData targetingData = Context.TargetingData;
+
             switch (_data.guidanceType)
             {
                 case AbilityObjectGuidanceData.GuidanceType.Target:
-                    if (targetingData == null)
-                    {
-                        Debug.LogWarning("GuidanceType is Target but TargetingData is null");
+                {
+                    if (targetingData?.Targets == null)
                         return;
-                    }
-                    if (targetingData.Targets != null && targetingData.Targets.Count > 0)
+
+                    GameObject target = null;
+                    for (int i = 0; i < targetingData.Targets.Count; i++)
                     {
-                        targetDirection = (targetingData.Targets[0].transform.position - AbilityObject.transform.position).normalized;
+                        if (targetingData.Targets[i] != null)
+                        {
+                            target = targetingData.Targets[i];
+                            break;
+                        }
                     }
+
+                    if (target == null)
+                        return;
+
+                    targetDirection = target.transform.position - AbilityObject.transform.position;
                     break;
+                }
+
                 case AbilityObjectGuidanceData.GuidanceType.Position:
                     if (targetingData == null)
-                    {
-                        Debug.LogWarning("GuidanceType is Position but TargetingData is null");
                         return;
-                    }
-                    targetDirection = (targetingData.Position - AbilityObject.transform.position).normalized;
+
+                    targetDirection = targetingData.Position - AbilityObject.transform.position;
                     break;
+
                 case AbilityObjectGuidanceData.GuidanceType.CasterForward:
-                    if (Context.Caster == null)
-                    {
-                        Debug.LogWarning("GuidanceType is CasterForward but Caster is null");
-                        return;
-                    }
-                    targetDirection = casterForward;
+                    targetDirection = _casterForward;
+                    if (Context.Caster != null)
+                        targetDirection = Context.Caster.transform.forward;
                     break;
+
+                default:
+                    return;
             }
-            rb.MoveRotation(Quaternion.Slerp(rb.rotation, Quaternion.LookRotation(targetDirection), _data.smoothingRotation * deltaTime));
+
+            if (targetDirection.sqrMagnitude <= 0.0001f)
+                return;
+
+            Quaternion targetRotation = Quaternion.LookRotation(
+                targetDirection.normalized,
+                AbilityObject.transform.up);
+
+            float interpolation = Mathf.Clamp01(Mathf.Max(0f, _data.smoothingRotation) * deltaTime);
+            _rigidbody.MoveRotation(Quaternion.Slerp(_rigidbody.rotation, targetRotation, interpolation));
         }
     }
+
     [Serializable]
     public class AbilityObjectGuidanceModuleDefinition : AbilityObjectModuleDefinition
     {
         [SerializeField]
-        AbilityObjectGuidanceData data = new()
+        private AbilityObjectGuidanceData data = new AbilityObjectGuidanceData
         {
-            smoothingRotation = 2
+            smoothingRotation = 2f
         };
+
         public override AbilityObjectModuleRuntime Create(AbilityContext context, AbilityObject abilityObject)
         {
             return new AbilityObjectGuidanceModuleRuntime(context, abilityObject, data);

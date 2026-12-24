@@ -20,7 +20,7 @@ namespace LOGIYGames.Abilities
         [Min(0)]
         public int Layer;
     }
-    
+
     [Serializable]
     public class PlayAnimationModuleData : ModuleData
     {
@@ -31,16 +31,20 @@ namespace LOGIYGames.Abilities
             Layer = 0
         };
     }
+
     [Serializable]
     public sealed class PlayAnimationModuleDefinition : ModuleDefinition
     {
-        [SerializeField] private PlayAnimationModuleData Data;
+        [SerializeField] private PlayAnimationModuleData Data = new PlayAnimationModuleData();
 
         public override ModuleRuntime Create(AbilityContext context)
         {
-            return new PlayAnimationModuleRuntime(context, Data);
+            return new PlayAnimationModuleRuntime(
+                context,
+                Data ?? new PlayAnimationModuleData());
         }
     }
+
     public sealed class PlayAnimationModuleRuntime : ModuleRuntime
     {
         private readonly AnimationData _animationData;
@@ -49,15 +53,24 @@ namespace LOGIYGames.Abilities
         private float _originalMotionSpeed;
         private bool _settingsCaptured;
 
-        public PlayAnimationModuleRuntime(AbilityContext context, PlayAnimationModuleData moduleData) : base(context, moduleData)
+        public PlayAnimationModuleRuntime(AbilityContext context, PlayAnimationModuleData moduleData)
+            : base(context, moduleData)
         {
-            _animationData = moduleData.animationData;
-            _animator = context.Animator;
+            _animationData = moduleData != null
+                ? moduleData.animationData
+                : new AnimationData
+                {
+                    TransitionTime = 0.1f,
+                    MotionSpeed = 1f,
+                    Layer = 0
+                };
+
+            _animator = context != null ? context.Animator : null;
         }
 
         protected override void Execute()
         {
-            if (Context.Caster == null || string.IsNullOrEmpty(_animationData.AnimationName))
+            if (Context?.Caster == null || string.IsNullOrEmpty(_animationData.AnimationName))
                 return;
 
             if (_animator == null)

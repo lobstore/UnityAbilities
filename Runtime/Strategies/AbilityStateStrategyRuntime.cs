@@ -1,12 +1,13 @@
 using LOGIYGames.Timers;
+using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace LOGIYGames.Abilities
 {
     public abstract class AbilityStateStrategyRuntime
     {
         private readonly List<ModuleRuntime> _modules = new List<ModuleRuntime>();
-
         private bool _animationExitTriggered;
 
         protected AbilityStateData Data { get; }
@@ -15,21 +16,32 @@ namespace LOGIYGames.Abilities
 
         protected AbilityStateStrategyRuntime(AbilityStateData data, AbilityContext context)
         {
-            Data = data;
+            Data = data ?? new AbilityStateData
+            {
+                ExitType = AbilityStateData.AbilityStateStrategyExitType.OnTime,
+                Duration = 0f
+            };
             Context = context;
-            DurationTimer = new CountdownTimer(data.Duration);
+            DurationTimer = new CountdownTimer(Mathf.Max(0f, Data.Duration));
 
-            if (data.Modules == null)
+            if (Data.Modules == null)
                 return;
 
-            foreach (ModuleDefinition moduleDefinition in data.Modules)
+            foreach (ModuleDefinition moduleDefinition in Data.Modules)
             {
                 if (moduleDefinition == null)
                     continue;
 
-                ModuleRuntime module = moduleDefinition.Create(context);
-                if (module != null)
-                    _modules.Add(module);
+                try
+                {
+                    ModuleRuntime module = moduleDefinition.Create(context);
+                    if (module != null)
+                        _modules.Add(module);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, context != null ? context.Caster : null);
+                }
             }
         }
 
@@ -39,9 +51,7 @@ namespace LOGIYGames.Abilities
             DurationTimer.Start();
 
             foreach (ModuleRuntime module in _modules)
-            {
                 module.Enter();
-            }
         }
 
         public virtual void Exit()
@@ -55,9 +65,7 @@ namespace LOGIYGames.Abilities
         public virtual void Update()
         {
             foreach (ModuleRuntime module in _modules)
-            {
                 module.Update();
-            }
 
             if (CanExit())
                 TransitionRules();
@@ -65,7 +73,6 @@ namespace LOGIYGames.Abilities
 
         public virtual void OnAnimationEvent(string eventName)
         {
-
             if (Data.ExitType == AbilityStateData.AbilityStateStrategyExitType.OnAnimationEvent &&
                 eventName == Data.AnimationExitEvent)
             {
@@ -73,9 +80,7 @@ namespace LOGIYGames.Abilities
             }
 
             foreach (ModuleRuntime module in _modules)
-            {
                 module.OnAnimationEvent(eventName);
-            }
         }
 
         protected virtual bool CanExit()
@@ -93,7 +98,10 @@ namespace LOGIYGames.Abilities
             }
         }
 
-        protected virtual bool CustomExitRules() { return false; }
+        protected virtual bool CustomExitRules()
+        {
+            return false;
+        }
 
         public virtual bool CanBeInterrupted() => Data.CanBeInterrupted;
         public virtual bool CanBeCanceled() => Data.CanBeCanceled;
@@ -107,7 +115,18 @@ namespace LOGIYGames.Abilities
                 return;
             }
 
-            AbilityStateStrategyRuntime nextStrategy = nextDefinition.Create(Context);
+            AbilityStateStrategyRuntime nextStrategy;
+            try
+            {
+                nextStrategy = nextDefinition.Create(Context);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, Context != null ? Context.Caster : null);
+                Context.StateMachine.Fail();
+                return;
+            }
+
             if (nextStrategy == null)
             {
                 Context.StateMachine.Complete();

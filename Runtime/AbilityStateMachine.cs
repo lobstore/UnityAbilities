@@ -9,6 +9,7 @@ namespace LOGIYGames.Abilities
         Interrupted,
         Failed
     }
+
     public sealed class AbilityStateMachine
     {
         private AbilityState _currentState;
@@ -31,18 +32,41 @@ namespace LOGIYGames.Abilities
 
             AbilityState previousState = _currentState;
             _currentState = null;
-            previousState?.Exit();
+
+            try
+            {
+                previousState?.Exit();
+            }
+            catch
+            {
+                Ended?.Invoke(AbilityEndReason.Failed);
+                throw;
+            }
 
             _currentState = newState;
-            _currentState.Enter();
+            try
+            {
+                _currentState.Enter();
+            }
+            catch
+            {
+                _currentState = null;
+                Ended?.Invoke(AbilityEndReason.Failed);
+                throw;
+            }
         }
 
+        /// <summary>
+        /// Interrupt the current phase and enter the supplied replacement state.
+        /// This is a phase transition, not the end of the whole ability execution.
+        /// Use Interrupt() to terminate the execution itself.
+        /// </summary>
         public bool TryInterrupt(AbilityState nextState)
         {
             if (!CanBeInterrupted || nextState == null)
                 return false;
 
-            Interrupt();
+            ChangeState(nextState);
             return true;
         }
 
@@ -53,15 +77,22 @@ namespace LOGIYGames.Abilities
 
             AbilityState previousState = _currentState;
             _currentState = null;
-            previousState?.Exit();
-            Ended?.Invoke(AbilityEndReason.Canceled);
+            try
+            {
+                previousState?.Exit();
+            }
+            finally
+            {
+                Ended?.Invoke(AbilityEndReason.Canceled);
+            }
+
             return true;
         }
 
         public void Update()
         {
-            // A local snapshot makes the update safe when the strategy changes
-            // the active state during its own Update call.
+            // A local snapshot keeps updates safe when a strategy changes state
+            // during its own Update call.
             AbilityState state = _currentState;
             state?.Update();
         }
@@ -78,9 +109,16 @@ namespace LOGIYGames.Abilities
 
             AbilityState previousState = _currentState;
             _currentState = null;
-            previousState.Exit();
-            Ended?.Invoke(AbilityEndReason.Completed);
+            try
+            {
+                previousState.Exit();
+            }
+            finally
+            {
+                Ended?.Invoke(AbilityEndReason.Completed);
+            }
         }
+
         public void Interrupt()
         {
             if (_currentState == null)
@@ -88,8 +126,34 @@ namespace LOGIYGames.Abilities
 
             AbilityState previousState = _currentState;
             _currentState = null;
-            previousState.Exit();
-            Ended?.Invoke(AbilityEndReason.Interrupted);
+            try
+            {
+                previousState.Exit();
+            }
+            finally
+            {
+                Ended?.Invoke(AbilityEndReason.Interrupted);
+            }
+        }
+
+        public void Fail()
+        {
+            if (_currentState == null)
+            {
+                Ended?.Invoke(AbilityEndReason.Failed);
+                return;
+            }
+
+            AbilityState previousState = _currentState;
+            _currentState = null;
+            try
+            {
+                previousState.Exit();
+            }
+            finally
+            {
+                Ended?.Invoke(AbilityEndReason.Failed);
+            }
         }
     }
 }
