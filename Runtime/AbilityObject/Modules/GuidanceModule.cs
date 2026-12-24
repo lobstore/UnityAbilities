@@ -91,8 +91,6 @@ namespace LOGIYGames.Abilities
 
                 case AbilityObjectGuidanceData.GuidanceType.CasterForward:
                     targetDirection = _casterForward;
-                    if (Context.Caster != null)
-                        targetDirection = Context.Caster.transform.forward;
                     break;
 
                 default:
@@ -102,9 +100,7 @@ namespace LOGIYGames.Abilities
             if (targetDirection.sqrMagnitude <= 0.0001f)
                 return;
 
-            Quaternion targetRotation = Quaternion.LookRotation(
-                targetDirection.normalized,
-                AbilityObject.transform.up);
+            Quaternion targetRotation = Quaternion.LookRotation(targetDirection.normalized);
 
             float interpolation = Mathf.Clamp01(Mathf.Max(0f, _data.smoothingRotation) * deltaTime);
             _rigidbody.MoveRotation(Quaternion.Slerp(_rigidbody.rotation, targetRotation, interpolation));

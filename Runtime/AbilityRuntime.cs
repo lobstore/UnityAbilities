@@ -36,6 +36,7 @@ namespace LOGIYGames.Abilities
 
             _definition = definition;
             _owner = owner;
+
             _animator = owner.GetComponent<Animator>();
             if (_animator == null)
                 _animator = owner.GetComponentInChildren<Animator>();
@@ -80,7 +81,7 @@ namespace LOGIYGames.Abilities
             }
 
             // Context and StateMachine belong to one activation. Any spawned
-            // AbilityObject keeps this context even after another activation starts.
+            // AbilityObject keeps this context after another activation starts.
             _stateMachine = new AbilityStateMachine();
             _context = new AbilityContext(
                 _definition,
@@ -93,7 +94,19 @@ namespace LOGIYGames.Abilities
 
             _stateMachine.Ended += HandleExecutionEnded;
 
-            AbilityStateStrategyRuntime warmup = warmupDefinition.Create(_context);
+            AbilityStateStrategyRuntime warmup;
+            try
+            {
+                warmup = warmupDefinition.Create(_context);
+            }
+            catch (Exception exception)
+            {
+                failMessage = "Failed to create warmup strategy: " + exception.Message;
+                _stateMachine.Ended -= HandleExecutionEnded;
+                Debug.LogException(exception, _owner);
+                return false;
+            }
+
             if (warmup == null)
             {
                 failMessage = "Failed to create warmup strategy.";
@@ -101,8 +114,17 @@ namespace LOGIYGames.Abilities
                 return false;
             }
 
-            _stateMachine.ChangeState(new AbilityState(warmup));
-            return true;
+            try
+            {
+                _stateMachine.ChangeState(new AbilityState(warmup));
+                return true;
+            }
+            catch (Exception exception)
+            {
+                failMessage = "Failed to enter warmup state: " + exception.Message;
+                Debug.LogException(exception, _owner);
+                return false;
+            }
         }
 
         private void HandleExecutionEnded(AbilityEndReason reason)
@@ -129,25 +151,43 @@ namespace LOGIYGames.Abilities
         /// <summary>Advance the active ability execution. Call once per frame.</summary>
         public void Update()
         {
-            _stateMachine?.Update();
+            try
+            {
+                _stateMachine?.Update();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, _owner);
+                try { _stateMachine?.Fail(); }
+                catch (Exception cleanupException) { Debug.LogException(cleanupException, _owner); }
+            }
         }
 
         /// <summary>Forward an animation event from the caster's Animator.</summary>
         public void OnAnimationEvent(string eventName)
         {
-            _stateMachine?.OnAnimationEvent(eventName);
+            try
+            {
+                _stateMachine?.OnAnimationEvent(eventName);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, _owner);
+                try { _stateMachine?.Fail(); }
+                catch (Exception cleanupException) { Debug.LogException(cleanupException, _owner); }
+            }
         }
 
         /// <summary>
         /// Supply targeting data before activation (useful for AI), or replace
-        /// the current execution's data while its targeting phase is active.
+        /// the current execution's data while it is running.
         /// </summary>
         public void SetTargetingData(AbilityTargetingData targetingData)
         {
             if (IsRunning && _context != null)
                 _context.SetTargetingData(targetingData);
             else
-                _pendingTargetingData = targetingData;
+                _pendingTargetingData = targetingData != null ? targetingData.Copy() : null;
         }
 
         public void SetTargetingInputProvider(IAbilityTargetingInputProvider inputProvider)
@@ -174,7 +214,18 @@ namespace LOGIYGames.Abilities
 
         public bool TryCancel()
         {
-            return _stateMachine != null && _stateMachine.TryCancel();
+            if (_stateMachine == null)
+                return false;
+
+            try
+            {
+                return _stateMachine.TryCancel();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, _owner);
+                return false;
+            }
         }
     }
 }

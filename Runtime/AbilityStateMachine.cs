@@ -77,15 +77,18 @@ namespace LOGIYGames.Abilities
 
             AbilityState previousState = _currentState;
             _currentState = null;
+
             try
             {
                 previousState?.Exit();
             }
-            finally
+            catch
             {
-                Ended?.Invoke(AbilityEndReason.Canceled);
+                Ended?.Invoke(AbilityEndReason.Failed);
+                throw;
             }
 
+            Ended?.Invoke(AbilityEndReason.Canceled);
             return true;
         }
 
@@ -109,14 +112,18 @@ namespace LOGIYGames.Abilities
 
             AbilityState previousState = _currentState;
             _currentState = null;
+
             try
             {
                 previousState.Exit();
             }
-            finally
+            catch
             {
-                Ended?.Invoke(AbilityEndReason.Completed);
+                Ended?.Invoke(AbilityEndReason.Failed);
+                throw;
             }
+
+            Ended?.Invoke(AbilityEndReason.Completed);
         }
 
         public void Interrupt()
@@ -126,34 +133,40 @@ namespace LOGIYGames.Abilities
 
             AbilityState previousState = _currentState;
             _currentState = null;
+
             try
             {
                 previousState.Exit();
             }
-            finally
+            catch
             {
-                Ended?.Invoke(AbilityEndReason.Interrupted);
+                Ended?.Invoke(AbilityEndReason.Failed);
+                throw;
             }
+
+            Ended?.Invoke(AbilityEndReason.Interrupted);
         }
 
         public void Fail()
         {
             if (_currentState == null)
-            {
-                Ended?.Invoke(AbilityEndReason.Failed);
                 return;
-            }
 
             AbilityState previousState = _currentState;
             _currentState = null;
+
             try
             {
                 previousState.Exit();
             }
-            finally
+            catch (Exception cleanupException)
             {
+                // Keep the failure terminal even when cleanup itself fails.
                 Ended?.Invoke(AbilityEndReason.Failed);
+                throw cleanupException;
             }
+
+            Ended?.Invoke(AbilityEndReason.Failed);
         }
     }
 }

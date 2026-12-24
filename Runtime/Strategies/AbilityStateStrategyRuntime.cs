@@ -50,16 +50,47 @@ namespace LOGIYGames.Abilities
             _animationExitTriggered = false;
             DurationTimer.Start();
 
-            foreach (ModuleRuntime module in _modules)
-                module.Enter();
+            for (int i = 0; i < _modules.Count; i++)
+            {
+                try
+                {
+                    _modules[i].Enter();
+                }
+                catch
+                {
+                    // A partially-entered phase must not keep earlier modules alive.
+                    for (int j = i - 1; j >= 0; j--)
+                    {
+                        try { _modules[j].Exit(); }
+                        catch (Exception cleanupException) { Debug.LogException(cleanupException, Context != null ? Context.Caster : null); }
+                    }
+                    throw;
+                }
+            }
         }
 
         public virtual void Exit()
         {
             DurationTimer.Stop();
 
-            foreach (ModuleRuntime module in _modules)
-                module.Exit();
+            Exception firstException = null;
+            for (int i = _modules.Count - 1; i >= 0; i--)
+            {
+                try
+                {
+                    _modules[i].Exit();
+                }
+                catch (Exception exception)
+                {
+                    if (firstException == null)
+                        firstException = exception;
+                    else
+                        Debug.LogException(exception, Context != null ? Context.Caster : null);
+                }
+            }
+
+            if (firstException != null)
+                throw firstException;
         }
 
         public virtual void Update()

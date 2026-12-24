@@ -4,9 +4,9 @@ using UnityEngine;
 namespace LOGIYGames.Abilities
 {
     /// <summary>
-    /// Data shared by all runtime objects created by one ability execution.
-    /// A new context is created for every activation, so projectiles from an
-    /// older activation cannot observe targeting data from a later one.
+    /// Data shared by runtime objects created by one ability execution.
+    /// A fresh context is created for every activation, so objects spawned by
+    /// previous activations cannot observe targeting data from later activations.
     /// </summary>
     public sealed class AbilityContext
     {
@@ -29,13 +29,13 @@ namespace LOGIYGames.Abilities
             Caster = caster;
             StateMachine = stateMachine;
             Animator = animator;
-            TargetingData = targetingData;
+            TargetingData = targetingData != null ? targetingData.Copy() : null;
             TargetingInputProvider = targetingInputProvider;
         }
 
         public void SetTargetingData(AbilityTargetingData targetingData)
         {
-            TargetingData = targetingData;
+            TargetingData = targetingData != null ? targetingData.Copy() : null;
         }
 
         public void SetTargetingInputProvider(IAbilityTargetingInputProvider inputProvider)
@@ -54,5 +54,15 @@ namespace LOGIYGames.Abilities
         public Vector3 Position;
         public Vector3 Normal;
         public List<GameObject> Targets;
+
+        public AbilityTargetingData Copy()
+        {
+            return new AbilityTargetingData
+            {
+                Position = Position,
+                Normal = Normal,
+                Targets = Targets != null ? new List<GameObject>(Targets) : null
+            };
+        }
     }
 }
