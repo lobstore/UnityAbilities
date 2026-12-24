@@ -104,10 +104,11 @@ namespace LOGIYGames.Abilities
                 throw new InvalidOperationException(
                     $"Animator layer {layer} does not exist on '{_animator.name}'.");
 
-            int stateHash = Animator.StringToHash(_animationData.AnimationName);
-            if (!_animator.HasState(layer, stateHash))
+            if (!HasConfiguredState(layer))
+            {
                 throw new InvalidOperationException(
-                    $"Animator state '{_animationData.AnimationName}' was not found on layer {layer}.");
+                    $"Animator state '{_animationData.AnimationName}' was not found on layer '{_animator.GetLayerName(layer)}'.");
+            }
 
             _originalApplyRootMotion = _animator.applyRootMotion;
             _originalMotionSpeed = _animator.speed;
@@ -143,6 +144,21 @@ namespace LOGIYGames.Abilities
             {
                 RestoreAnimatorSettings();
             }
+        }
+
+        private bool HasConfiguredState(int layer)
+        {
+            int stateHash = Animator.StringToHash(_animationData.AnimationName);
+            if (_animator.HasState(layer, stateHash))
+                return true;
+
+            // HasState expects a full-path hash on some Unity versions. Preserve
+            // support for short state names accepted by CrossFadeInFixedTime.
+            if (_animationData.AnimationName.IndexOf('.') >= 0)
+                return false;
+
+            string fullPath = _animator.GetLayerName(layer) + "." + _animationData.AnimationName;
+            return _animator.HasState(layer, Animator.StringToHash(fullPath));
         }
 
         private void RestoreAnimatorSettings()
