@@ -94,9 +94,6 @@ namespace LOGIYGames.Abilities
         }
 
         protected virtual bool CustomExitRules() { return false; }
-
-        public virtual bool CanBeInterrupted() => Data.CanBeInterrupted;
-        public virtual bool CanBeCanceled() => Data.CanBeCanceled;
         public virtual bool BlockMovement() => Data.BlockMovement;
 
         protected void TransitionTo(AbilityStateStrategyFactory nextDefinition)

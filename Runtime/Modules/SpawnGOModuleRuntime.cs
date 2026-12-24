@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UIElements;
 namespace LOGIYGames.Abilities
 {
 
@@ -29,18 +28,13 @@ namespace LOGIYGames.Abilities
 
         protected sealed override void Execute()
         {
-            List<SpawnPoint> points = ResolveSpawnPoints();
-            for (int i = 0; i < points.Count; i++)
-            {
-                SpawnPoint point = points[i];
-                GameObject instance = CreateSpawnedObject(point);
-                if (instance == null)
-                    continue;
+            SpawnPoint point = ResolveSpawnPoint();
+            GameObject instance = CreateSpawnedObject(point);
+            if (instance == null) return;
 
-                ApplySpawnTransform(instance.transform, point);
-                OnSpawned(instance, point);
-                RegisterLifetime(instance);
-            }
+            ApplySpawnTransform(instance.transform, point);
+            OnSpawned(instance, point);
+            RegisterLifetime(instance);
         }
 
         protected abstract GameObject CreateSpawnedObject(SpawnPoint point);
@@ -53,15 +47,15 @@ namespace LOGIYGames.Abilities
             DestroyStateExitObjects();
         }
 
-        private List<SpawnPoint> ResolveSpawnPoints()
+        private SpawnPoint ResolveSpawnPoint()
         {
-            List<SpawnPoint> result = new List<SpawnPoint>();
+            SpawnPoint result = new();
 
             switch (_spawnData.SpawnPoint)
             {
                 case SpawnData.SpawnPointType.Position:
                     {
-                  
+
                         Vector3 position = Context.Caster.transform.position;
                         Quaternion rotation = GetSpawnRotation();
                         Transform transform = null;
@@ -74,7 +68,7 @@ namespace LOGIYGames.Abilities
                             position = Context.TargetingData.Position;
                         }
 
-                        result.Add(new SpawnPoint(position, rotation, transform));
+                        result = new SpawnPoint(position, rotation, transform);
                         break;
                     }
 
@@ -84,39 +78,10 @@ namespace LOGIYGames.Abilities
                         Transform transform = Context.Caster.transform;
                         Quaternion rotation = GetSpawnRotation();
 
-                        result.Add(new SpawnPoint(
+                        result = new SpawnPoint(
                                 position,
                                 rotation,
-                                transform));
-                        break;
-                    }
-                case SpawnData.SpawnPointType.Target:
-                    {
-                        if (Context.TargetingData == null)
-                        {
-                            Debug.LogWarning("Targets not found, Object cannot be spawned");
-                            break;
-                        }
-                        if (Context.TargetingData.Targets == null )
-                        {
-                            Debug.LogWarning("Targets not found, Object cannot be spawned");
-                            break;
-                        }
-                        if (Context.TargetingData.Targets.Count == 0)
-                        {
-                            Debug.LogWarning("Targets not found, Object cannot be spawned");
-                            break;
-                        }
-
-                        if (_spawnData.TargetMode == SpawnData.SpawnTargetMode.FirstTarget)
-                        {
-                            AddTargetPoint(result, Context.TargetingData.Targets[0]);
-                        }
-                        else
-                        {
-                            for (int i = 0; i < Context.TargetingData.Targets.Count; i++)
-                                AddTargetPoint(result, Context.TargetingData.Targets[i]);
-                        }
+                                transform);
                         break;
                     }
             }
@@ -149,17 +114,6 @@ namespace LOGIYGames.Abilities
             return rotation;
         }
 
-        private void AddTargetPoint(List<SpawnPoint> points, GameObject target)
-        {
-            if (target == null)
-                return;
-
-            Transform targetTransform = target.transform;
-            points.Add(new SpawnPoint(
-                targetTransform.position,
-                targetTransform.rotation,
-                targetTransform));
-        }
 
         private void ApplySpawnTransform(Transform spawnedTransform, SpawnPoint point)
         {

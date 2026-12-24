@@ -17,8 +17,6 @@ namespace LOGIYGames.Abilities
 
         public AbilityState CurrentState => _currentState;
         public bool IsRunning => _currentState != null;
-        public bool CanBeCanceled => _currentState != null && _currentState.CanBeCanceled;
-        public bool CanBeInterrupted => _currentState != null && _currentState.CanBeInterrupted;
         public bool BlockMovement => _currentState != null && _currentState.BlockMovement;
 
         public void ChangeState(AbilityState newState)
@@ -37,25 +35,13 @@ namespace LOGIYGames.Abilities
             _currentState.Enter();
         }
 
-        public bool TryInterrupt(AbilityState nextState)
+
+        public void Cancel()
         {
-            if (!CanBeInterrupted || nextState == null)
-                return false;
-
-            Interrupt();
-            return true;
-        }
-
-        public bool TryCancel()
-        {
-            if (!CanBeCanceled)
-                return false;
-
             AbilityState previousState = _currentState;
             _currentState = null;
             previousState?.Exit();
             Ended?.Invoke(AbilityEndReason.Canceled);
-            return true;
         }
 
         public void Update()
@@ -66,10 +52,7 @@ namespace LOGIYGames.Abilities
             state?.Update();
         }
 
-        public void OnAnimationEvent(string eventName)
-        {
-            _currentState?.OnAnimationEvent(eventName);
-        }
+
 
         public void Complete()
         {
@@ -90,6 +73,11 @@ namespace LOGIYGames.Abilities
             _currentState = null;
             previousState.Exit();
             Ended?.Invoke(AbilityEndReason.Interrupted);
+        }
+
+        public void OnAnimationEvent(string eventName)
+        {
+            _currentState?.OnAnimationEvent(eventName);
         }
     }
 }

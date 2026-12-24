@@ -73,7 +73,7 @@ public sealed class ExampleAbilityController : MonoBehaviour
     }
     public void TryCancelCurrentAbility()
     {
-        CurrentActiveAbility?.TryCancel();
+        CurrentActiveAbility?.Cancel();
     }
     public void OnAnimationEvent(string eventName)
     {

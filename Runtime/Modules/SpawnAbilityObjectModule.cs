@@ -1,5 +1,7 @@
 using Alchemy.Inspector;
+using Den.Tools;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -40,7 +42,7 @@ namespace LOGIYGames.Abilities
     public sealed class SpawnAbilityObjectRuntime : SpawnGOModuleRuntime
     {
         AbilityObjectSpawnData _data;
-        AbilityObject instance;
+        List<AbilityObject> instances = new();
         private bool initialized;
 
         public SpawnAbilityObjectRuntime(AbilityContext context, AbilityObjectSpawnModuleData spawnData) : base(context, spawnData)
@@ -58,12 +60,18 @@ namespace LOGIYGames.Abilities
         protected override void OnSpawned(GameObject instanceGO, SpawnPoint point)
         {
             base.OnSpawned(instanceGO, point);
-            instance = instanceGO.GetComponent<AbilityObject>();
+            instances.Add( instanceGO.GetComponent<AbilityObject>());
             switch (_data.initializationType)
             {
                 case AbilityObjectSpawnData.AOInitializationType.Instant:
-                    instance?.Initialize(Context);
-                    initialized = true;
+                    if (!initialized)
+                    {
+                        foreach (var item in instances)
+                        {
+                            item?.Initialize(Context);
+                        }
+                        initialized = true;
+                    }
                     break;
                 default:
                     break;
@@ -77,7 +85,10 @@ namespace LOGIYGames.Abilities
             {
                 if (Timer.CurrentTime >= _data.time)
                 {
-                    instance?.Initialize(Context);
+                    foreach (var item in instances)
+                    {
+                        item?.Initialize(Context);
+                    }
                     initialized = true;
                 }
             }
@@ -85,18 +96,24 @@ namespace LOGIYGames.Abilities
         public override void OnAnimationEvent(string eventName)
         {
             base.OnAnimationEvent(eventName);
-            if(_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Animation && eventName == _data.animationEventName)
+            if(_data.initializationType == AbilityObjectSpawnData.AOInitializationType.Animation && eventName == _data.animationEventName && !initialized)
             {
-                instance?.Initialize(Context);
+                foreach (var item in instances)
+                {
+                    item?.Initialize(Context);
+                }
                 initialized = true;
             }
         }
         public override void Exit()
         {
             base.Exit();
-            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.StateExit)
+            if (_data.initializationType == AbilityObjectSpawnData.AOInitializationType.StateExit && !initialized)
             {
-                instance?.Initialize(Context);
+                foreach (var item in instances)
+                {
+                    item?.Initialize(Context);
+                }
                 initialized = true;
             }
         }

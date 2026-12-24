@@ -15,9 +15,6 @@ namespace LOGIYGames.Abilities
         public void Exit() => Strategy.Exit();
         public void Update() => Strategy.Update();
         public void OnAnimationEvent(string eventName) => Strategy.OnAnimationEvent(eventName);
-
-        public bool CanBeCanceled => Strategy.CanBeCanceled();
-        public bool CanBeInterrupted => Strategy.CanBeInterrupted();
         public bool BlockMovement => Strategy.BlockMovement();
     }
 }

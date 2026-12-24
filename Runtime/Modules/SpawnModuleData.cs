@@ -8,8 +8,7 @@ namespace LOGIYGames.Abilities
     public class SpawnData
     {
         public SpawnPointType SpawnPoint;
-        [ShowIf(nameof(IsTargetSpawn))] public SpawnTargetMode TargetMode;
-        [HideIf(nameof(IsTargetSpawn))] public SpawnRotationMode RotationMode;
+        public SpawnRotationMode RotationMode;
 
         [Tooltip("Parent the spawned object to the selected spawn transform. For Position, the caster transform is used as the parent when available.")]
         [ShowIf(nameof(HasTransformSpawn))] public bool ParentToSpawnPoint;
@@ -37,13 +36,6 @@ namespace LOGIYGames.Abilities
         {
             Caster,
             Position,
-            Target
-        }
-
-        public enum SpawnTargetMode
-        {
-            FirstTarget,
-            AllTargets
         }
 
         public enum SpawnLifetimeType
@@ -57,9 +49,8 @@ namespace LOGIYGames.Abilities
             ToPosition
         }
 
-        private bool IsTargetSpawn() => SpawnPoint == SpawnPointType.Target;
         private bool IsDetachedLifetime() => LifetimeType == SpawnLifetimeType.Detached;
-        private bool HasTransformSpawn() => SpawnPoint == SpawnPointType.Caster || SpawnPoint == SpawnPointType.Target;
+        private bool HasTransformSpawn() => SpawnPoint == SpawnPointType.Caster;
     }
     [Serializable]
     public class SpawnModuleData : ModuleData

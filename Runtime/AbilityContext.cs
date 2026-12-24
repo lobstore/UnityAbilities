@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LOGIYGames.Abilities
 {
     /// <summary>
-    /// Shared runtime data for one abilityDefinition instance.
+    /// Shared runtime data for one abilityDefinition instances.
     /// The fields remain public to keep the context easy to extend from game code.
     /// </summary>
     public sealed class AbilityContext

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace LOGIYGames.Abilities
 {
     /// <summary>
-    /// Runtime instance of an AbilityDefinition. The owner must call Update()
+    /// Runtime instances of an AbilityDefinition. The owner must call Update()
     /// from its own Update loop and forward animation events when required.
     /// </summary>
     public sealed class AbilityRuntime
@@ -29,20 +29,17 @@ namespace LOGIYGames.Abilities
                 animator = owner.GetComponentInParent<Animator>();
             _context = new AbilityContext(definition, owner, _stateMachine, animator);
             Data = _context.AbilityDefinition.AbilityData;
-            if (Data.Cooldown > 0)
-                CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
+            CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
             _stateMachine.Ended += (reason) =>
             {
                 switch (reason)
                 {
                     case AbilityEndReason.Completed:
-                        if (CooldownTimer != null)
                             StartCooldown();
                         break;
                     case AbilityEndReason.Canceled:
                         break;
                     case AbilityEndReason.Interrupted:
-                        if (CooldownTimer != null)
                             StartCooldown();
                         break;
                     case AbilityEndReason.Failed:
@@ -96,14 +93,14 @@ namespace LOGIYGames.Abilities
                 return false;
             }
 
-            _stateMachine.ChangeState(new AbilityState(warmup));
+            _stateMachine?.ChangeState(new AbilityState(warmup));
             return true;
         }
 
         /// <summary>Advance the active abilityDefinition state. Call once per frame.</summary>
         public void Update()
         {
-            _stateMachine.Update();
+            _stateMachine?.Update();
         }
 
         /// <summary>Forward an animation event from the caster's Animator.</summary>
@@ -119,17 +116,17 @@ namespace LOGIYGames.Abilities
 
         public void StartCooldown()
         {
-            CooldownTimer.Start();
+            CooldownTimer?.Start();
         }
 
         public void StopCooldown()
         {
-            CooldownTimer.Stop();
+            CooldownTimer?.Stop();
         }
 
-        public bool TryCancel()
+        public void Cancel()
         {
-            return _stateMachine.TryCancel();
+            _stateMachine?.Cancel();
         }
 
     }
