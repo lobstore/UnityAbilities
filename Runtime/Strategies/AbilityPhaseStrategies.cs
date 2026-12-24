@@ -1,6 +1,5 @@
 namespace LOGIYGames.Abilities
 {
-
     public sealed class AbilityWarmupRuntime : AbilityStateStrategyRuntime
     {
         public AbilityWarmupRuntime(AbilityStateData data, AbilityContext context)

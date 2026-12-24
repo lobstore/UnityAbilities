@@ -13,50 +13,93 @@ namespace LOGIYGames.Abilities
         [Min(0f)] public float minDistance;
         [Min(0f)] public float maxDistance;
     }
+
     [Serializable]
     public class SpawnSFXModuleData : SpawnModuleData
     {
-        public AudioData audioData = new()
+        public AudioData audioData = new AudioData
         {
-            volume = 1,
-            spatialBlend = 1,
-            pitch = 1,
-            minDistance = 1,
-            maxDistance = 20
+            volume = 1f,
+            spatialBlend = 1f,
+            pitch = 1f,
+            minDistance = 1f,
+            maxDistance = 20f
         };
     }
+
     [Serializable]
     public sealed class SpawnSFXModuleDefinition : ModuleDefinition
     {
+        [SerializeField] private SpawnSFXModuleData Data;
 
-        [SerializeField]
-        private SpawnSFXModuleData Data;
+        public override string ValidationError
+        {
+            get
+            {
+                if (Data == null)
+                    return "SFX module data is not configured.";
+
+                string moduleError = Data.GetValidationError();
+                if (!string.IsNullOrEmpty(moduleError))
+                    return moduleError;
+
+                if (Data.SpawnData == null)
+                    return "Spawn transform/lifetime data is not configured.";
+
+                string spawnError = Data.SpawnData.GetValidationError();
+                if (!string.IsNullOrEmpty(spawnError))
+                    return spawnError;
+
+                AudioData audio = Data.audioData;
+                if (audio.audioClip == null)
+                    return "SFX audio clip is required.";
+                if (!IsFinite(audio.volume) || !IsFinite(audio.spatialBlend) ||
+                    !IsFinite(audio.pitch) || !IsFinite(audio.minDistance) ||
+                    !IsFinite(audio.maxDistance))
+                {
+                    return "SFX settings must contain finite values.";
+                }
+                if (audio.pitch <= 0f)
+                    return "SFX pitch must be greater than zero.";
+                if (audio.minDistance < 0f || audio.maxDistance < audio.minDistance)
+                    return "SFX distance range is invalid.";
+
+                return null;
+            }
+        }
 
         public override ModuleRuntime Create(AbilityContext context)
         {
+            if (!string.IsNullOrEmpty(ValidationError))
+                throw new InvalidOperationException(ValidationError);
+
             return new SpawnSFXModuleRuntime(context, Data);
         }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
+        }
     }
+
     public sealed class SpawnSFXModuleRuntime : SpawnGOModuleRuntime
     {
-        AudioData _data;
+        private readonly AudioData _data;
 
-        public SpawnSFXModuleRuntime(  AbilityContext context, SpawnSFXModuleData spawnData) : base(context, spawnData)
+        public SpawnSFXModuleRuntime(AbilityContext context, SpawnSFXModuleData spawnData)
+            : base(context, spawnData)
         {
             _data = spawnData.audioData;
         }
 
         protected override GameObject CreateSpawnedObject(SpawnPoint point)
         {
-            if (_data.audioClip== null)
-                return null;
-
             GameObject audioObject = new GameObject("Ability SFX - " + _data.audioClip.name);
             AudioSource source = audioObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.clip = _data.audioClip;
-            source.volume = _data.volume;
-            source.spatialBlend = _data.spatialBlend;
+            source.volume = Mathf.Clamp01(_data.volume);
+            source.spatialBlend = Mathf.Clamp01(_data.spatialBlend);
             source.pitch = _data.pitch;
             source.maxDistance = _data.maxDistance;
             source.minDistance = _data.minDistance;

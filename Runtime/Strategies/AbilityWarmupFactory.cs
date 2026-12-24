@@ -8,8 +8,14 @@ namespace LOGIYGames.Abilities
     {
         [SerializeField] private AbilityStateData data;
 
+        public override string ValidationError =>
+            data == null ? "Warmup state data is not configured." : data.GetValidationError();
+
         public override AbilityStateStrategyRuntime Create(AbilityContext context)
         {
+            if (data == null)
+                throw new InvalidOperationException("Warmup state data is not configured.");
+
             return new AbilityWarmupRuntime(data, context);
         }
     }

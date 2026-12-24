@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -6,47 +6,105 @@ namespace LOGIYGames.Abilities
     [Serializable]
     public struct AbilityMoveData
     {
-        public float maxSpeed;
-        public float acceleration;
-        public float deceleration;
+        [Min(0f)] public float maxSpeed;
+        [Min(0f)] public float acceleration;
+        [Min(0f)] public float deceleration;
     }
+
     public class AbilityObjectMoveModuleRuntime : AbilityObjectModuleRuntime
     {
-        Rigidbody rb;
-        AbilityMoveData _data;
-        public AbilityObjectMoveModuleRuntime(AbilityContext context, AbilityObject abilityObject, AbilityMoveData data) : base(context, abilityObject)
+        private readonly Rigidbody _rigidbody;
+        private readonly AbilityMoveData _data;
+
+        public AbilityObjectMoveModuleRuntime(
+            AbilityContext context,
+            AbilityObject abilityObject,
+            AbilityMoveData data) : base(context, abilityObject)
         {
             _data = data;
-            rb = AbilityObject.GetComponent<Rigidbody>();
-            rb.isKinematic = false;
+            _rigidbody = abilityObject.GetComponent<Rigidbody>();
+            if (_rigidbody == null)
+                throw new InvalidOperationException(
+                    $"'{nameof(AbilityObjectMoveModuleRuntime)}' requires a Rigidbody on '{abilityObject.name}'.");
+
+            if (!IsFiniteNonNegative(data.maxSpeed) ||
+                !IsFiniteNonNegative(data.acceleration) ||
+                !IsFiniteNonNegative(data.deceleration))
+            {
+                throw new ArgumentOutOfRangeException(nameof(data), "Movement values must be finite and non-negative.");
+            }
+
+            _rigidbody.isKinematic = false;
         }
+
         public override void PhysicsUpdate(float deltaTime)
         {
-            base.PhysicsUpdate(deltaTime);
-            if (rb.linearVelocity.magnitude < _data.maxSpeed)
-            {
-                rb.AddForce(AbilityObject.transform.forward * _data.acceleration, ForceMode.Acceleration);
+            if (_rigidbody == null)
+                return;
 
-            }
-            else
+            Vector3 velocity = _rigidbody.linearVelocity;
+            float speed = velocity.magnitude;
+            float maximumSpeed = Mathf.Max(0f, _data.maxSpeed);
+
+            if (speed < maximumSpeed)
             {
-                rb.AddForce(-rb.linearVelocity * _data.deceleration, ForceMode.Acceleration);
+                Vector3 direction = AbilityObject.transform.forward;
+                if (direction.sqrMagnitude > Mathf.Epsilon)
+                {
+                    _rigidbody.AddForce(
+                        direction.normalized * _data.acceleration,
+                        ForceMode.Acceleration);
+                }
+            }
+            else if (speed > maximumSpeed)
+            {
+                _rigidbody.linearVelocity = Vector3.MoveTowards(
+                    velocity,
+                    velocity.normalized * maximumSpeed,
+                    _data.deceleration * Mathf.Max(0f, deltaTime));
             }
         }
+
+        private static bool IsFiniteNonNegative(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value) && value >= 0f;
+        }
     }
+
     [Serializable]
     public class AbilityObjectMoveModuleDefinition : AbilityObjectModuleDefinition
     {
         [SerializeField]
-        AbilityMoveData data = new()
+        private AbilityMoveData data = new AbilityMoveData
         {
-            maxSpeed = 5,
-            acceleration = 10,
-            deceleration = 10
+            maxSpeed = 5f,
+            acceleration = 10f,
+            deceleration = 10f
         };
+
+        public override string ValidationError
+        {
+            get
+            {
+                return IsFiniteNonNegative(data.maxSpeed) &&
+                       IsFiniteNonNegative(data.acceleration) &&
+                       IsFiniteNonNegative(data.deceleration)
+                    ? null
+                    : "Movement values must be finite and non-negative.";
+            }
+        }
+
         public override AbilityObjectModuleRuntime Create(AbilityContext context, AbilityObject abilityObject)
         {
+            if (!string.IsNullOrEmpty(ValidationError))
+                throw new InvalidOperationException(ValidationError);
+
             return new AbilityObjectMoveModuleRuntime(context, abilityObject, data);
+        }
+
+        private static bool IsFiniteNonNegative(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value) && value >= 0f;
         }
     }
 }

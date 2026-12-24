@@ -1,8 +1,9 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+
 namespace LOGIYGames.Abilities
 {
-
     public struct SpawnPoint
     {
         public Vector3 Position;
@@ -16,13 +17,22 @@ namespace LOGIYGames.Abilities
             Transform = transform;
         }
     }
+
     public abstract class SpawnGOModuleRuntime : ModuleRuntime
     {
         private readonly SpawnData _spawnData;
         private readonly List<GameObject> _stateExitObjects = new List<GameObject>();
 
-        protected SpawnGOModuleRuntime(AbilityContext context, SpawnModuleData spawnData) : base(context, spawnData)
+        protected SpawnGOModuleRuntime(AbilityContext context, SpawnModuleData spawnData)
+            : base(context, spawnData)
         {
+            if (spawnData.SpawnData == null)
+                throw new ArgumentException("Spawn configuration is required.", nameof(spawnData));
+
+            string validationError = spawnData.SpawnData.GetValidationError();
+            if (!string.IsNullOrEmpty(validationError))
+                throw new ArgumentException(validationError, nameof(spawnData));
+
             _spawnData = spawnData.SpawnData;
         }
 
@@ -30,112 +40,127 @@ namespace LOGIYGames.Abilities
         {
             SpawnPoint point = ResolveSpawnPoint();
             GameObject instance = CreateSpawnedObject(point);
-            if (instance == null) return;
+            if (instance == null)
+                return;
 
-            ApplySpawnTransform(instance.transform, point);
-            OnSpawned(instance, point);
-            RegisterLifetime(instance);
+            try
+            {
+                ApplySpawnTransform(instance.transform, point);
+                RegisterLifetime(instance);
+                OnSpawned(instance, point);
+            }
+            catch
+            {
+                _stateExitObjects.Remove(instance);
+                if (instance != null)
+                    UnityEngine.Object.Destroy(instance);
+                throw;
+            }
         }
 
         protected abstract GameObject CreateSpawnedObject(SpawnPoint point);
-
         protected virtual void OnSpawned(GameObject instance, SpawnPoint point) { }
+        protected virtual void BeforeStateExitObjectsDestroyed() { }
 
         public override void Exit()
         {
-            base.Exit();
-            DestroyStateExitObjects();
+            List<Exception> exceptions = null;
+
+            try
+            {
+                base.Exit();
+            }
+            catch (Exception exception)
+            {
+                exceptions = new List<Exception> { exception };
+            }
+
+            try
+            {
+                BeforeStateExitObjectsDestroyed();
+            }
+            catch (Exception exception)
+            {
+                if (exceptions == null)
+                    exceptions = new List<Exception>();
+                exceptions.Add(exception);
+            }
+            finally
+            {
+                DestroyStateExitObjects();
+            }
+
+            if (exceptions != null)
+                throw new AggregateException("Spawn module failed during exit.", exceptions);
         }
 
         private SpawnPoint ResolveSpawnPoint()
         {
-            SpawnPoint result = new();
+            Transform casterTransform = Context.Caster.transform;
+            Vector3 position;
 
             switch (_spawnData.SpawnPoint)
             {
                 case SpawnData.SpawnPointType.Position:
-                    {
+                    if (Context.TargetingData == null)
+                        throw new InvalidOperationException(
+                            "Spawn point is configured as Position, but the ability has no targeting data.");
 
-                        Vector3 position = Context.Caster.transform.position;
-                        Quaternion rotation = GetSpawnRotation();
-                        Transform transform = null;
-                        if (Context.TargetingData == null)
-                        {
-                            Debug.LogError("Context.TargetingData = null, Spawn Position fallback to caster position");
-                        }
-                        else
-                        {
-                            position = Context.TargetingData.Position;
-                        }
-
-                        result = new SpawnPoint(position, rotation, transform);
-                        break;
-                    }
+                    position = Context.TargetingData.Position;
+                    break;
 
                 case SpawnData.SpawnPointType.Caster:
-                    {
-                        Vector3 position = Context.Caster.transform.position;
-                        Transform transform = Context.Caster.transform;
-                        Quaternion rotation = GetSpawnRotation();
+                    position = casterTransform.position;
+                    break;
 
-                        result = new SpawnPoint(
-                                position,
-                                rotation,
-                                transform);
-                        break;
-                    }
+                default:
+                    throw new ArgumentOutOfRangeException();
             }
 
-            return result;
+            return new SpawnPoint(position, GetSpawnRotation(), casterTransform);
         }
 
         private Quaternion GetSpawnRotation()
         {
-            Quaternion rotation = Context.Caster.transform.rotation;
+            Transform casterTransform = Context.Caster.transform;
+
             switch (_spawnData.RotationMode)
             {
                 case SpawnData.SpawnRotationMode.CasterForward:
-                    rotation = Quaternion.LookRotation(Context.Caster.transform.forward);
-                    break;
+                    return casterTransform.rotation;
+
                 case SpawnData.SpawnRotationMode.ToPosition:
                     if (Context.TargetingData == null)
-                    {
-                        Debug.LogError("AbilityContext.TargetingData = null, Spawn Rotation fallback to caster rotation");
-                        return rotation;
-                    }
-                    Vector3 direction = Context.TargetingData.Position - Context.Caster.transform.position;
-                    if (direction.sqrMagnitude > 0f)
-                        rotation = Quaternion.LookRotation(direction.normalized);
-                    break;
+                        throw new InvalidOperationException(
+                            "Spawn rotation is configured as ToPosition, but the ability has no targeting data.");
+
+                    Vector3 direction = Context.TargetingData.Position - casterTransform.position;
+                    return direction.sqrMagnitude > Mathf.Epsilon
+                        ? Quaternion.LookRotation(direction.normalized)
+                        : casterTransform.rotation;
+
                 default:
-                    break;
+                    throw new ArgumentOutOfRangeException();
             }
-
-            return rotation;
         }
-
 
         private void ApplySpawnTransform(Transform spawnedTransform, SpawnPoint point)
         {
-            Transform parent = null;
-            if (_spawnData.ParentToSpawnPoint && point.Transform != null)
-                parent = point.Transform;
-
+            Transform parent = _spawnData.ParentToSpawnPoint ? point.Transform : null;
             if (parent != null)
                 spawnedTransform.SetParent(parent, true);
 
-            spawnedTransform.position = point.Position;
-            spawnedTransform.rotation = point.Rotation;
+            spawnedTransform.SetPositionAndRotation(point.Position, point.Rotation);
 
             if (parent != null)
             {
                 spawnedTransform.localPosition += _spawnData.LocalPositionOffset;
-                spawnedTransform.localRotation = spawnedTransform.localRotation * Quaternion.Euler(_spawnData.LocalRotationOffset);
+                spawnedTransform.localRotation *= Quaternion.Euler(_spawnData.LocalRotationOffset);
             }
             else
             {
                 spawnedTransform.position += point.Rotation * _spawnData.LocalPositionOffset;
-                spawnedTransform.rotation = point.Rotation * Quaternion.Euler(_spawnData.LocalRotationOffset);
+                spawnedTransform.rotation *= Quaternion.Euler(_spawnData.LocalRotationOffset);
             }
 
             spawnedTransform.localScale = _spawnData.Scale;
@@ -143,13 +168,19 @@ namespace LOGIYGames.Abilities
 
         private void RegisterLifetime(GameObject instance)
         {
-            if (_spawnData.LifetimeType == SpawnData.SpawnLifetimeType.State)
+            switch (_spawnData.LifetimeType)
             {
-                _stateExitObjects.Add(instance);
-                return;
-            }
+                case SpawnData.SpawnLifetimeType.State:
+                    _stateExitObjects.Add(instance);
+                    break;
 
-            Object.Destroy(instance, Mathf.Max(0f, _spawnData.Lifetime));
+                case SpawnData.SpawnLifetimeType.Detached:
+                    UnityEngine.Object.Destroy(instance, Mathf.Max(0f, _spawnData.Lifetime));
+                    break;
+
+                default:
+                    throw new ArgumentOutOfRangeException();
+            }
         }
 
         private void DestroyStateExitObjects()
@@ -157,7 +188,7 @@ namespace LOGIYGames.Abilities
             for (int i = 0; i < _stateExitObjects.Count; i++)
             {
                 if (_stateExitObjects[i] != null)
-                    Object.Destroy(_stateExitObjects[i]);
+                    UnityEngine.Object.Destroy(_stateExitObjects[i]);
             }
 
             _stateExitObjects.Clear();
