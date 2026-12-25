@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 namespace LOGIYGames.Abilities
 {
@@ -19,7 +18,7 @@ namespace LOGIYGames.Abilities
     public abstract class SpawnGOModuleRuntime : ModuleRuntime
     {
         private readonly SpawnData _spawnData;
-        private readonly List<GameObject> _stateExitObjects = new List<GameObject>();
+        private GameObject instcneGO;
 
         protected SpawnGOModuleRuntime(AbilityContext context, SpawnModuleData spawnData) : base(context, spawnData)
         {
@@ -29,12 +28,15 @@ namespace LOGIYGames.Abilities
         protected sealed override void Execute()
         {
             SpawnPoint point = ResolveSpawnPoint();
-            GameObject instance = CreateSpawnedObject(point);
-            if (instance == null) return;
+            instcneGO = CreateSpawnedObject(point);
+            if (instcneGO == null) return;
 
-            ApplySpawnTransform(instance.transform, point);
-            OnSpawned(instance, point);
-            RegisterLifetime(instance);
+            ApplySpawnTransform(instcneGO.transform, point);
+            OnSpawned(instcneGO, point);
+            if (_spawnData.LifetimeType == SpawnData.SpawnLifetimeType.Detached)
+            {
+                Object.Destroy(instcneGO, Mathf.Max(0f, _spawnData.Lifetime));
+            }
         }
 
         protected abstract GameObject CreateSpawnedObject(SpawnPoint point);
@@ -44,7 +46,14 @@ namespace LOGIYGames.Abilities
         public override void Exit()
         {
             base.Exit();
-            DestroyStateExitObjects();
+            if (_spawnData.LifetimeType == SpawnData.SpawnLifetimeType.State)
+            {
+                if (instcneGO != null)
+                {
+                    Object.Destroy(instcneGO);
+                    instcneGO = null;
+                }
+            }
         }
 
         private SpawnPoint ResolveSpawnPoint()
@@ -141,26 +150,5 @@ namespace LOGIYGames.Abilities
             spawnedTransform.localScale = _spawnData.Scale;
         }
 
-        private void RegisterLifetime(GameObject instance)
-        {
-            if (_spawnData.LifetimeType == SpawnData.SpawnLifetimeType.State)
-            {
-                _stateExitObjects.Add(instance);
-                return;
-            }
-
-            Object.Destroy(instance, Mathf.Max(0f, _spawnData.Lifetime));
-        }
-
-        private void DestroyStateExitObjects()
-        {
-            for (int i = 0; i < _stateExitObjects.Count; i++)
-            {
-                if (_stateExitObjects[i] != null)
-                    Object.Destroy(_stateExitObjects[i]);
-            }
-
-            _stateExitObjects.Clear();
-        }
     }
 }
