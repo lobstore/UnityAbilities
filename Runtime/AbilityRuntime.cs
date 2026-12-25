@@ -1,62 +1,43 @@
 using LOGIYGames.Timers;
+using System;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
 {
-    /// <summary>
-    /// Runtime instances of an AbilityDefinition. The owner must call Update()
-    /// from its own Update loop and forward animation events when required.
-    /// </summary>
     public sealed class AbilityRuntime
     {
+        private readonly AbilityContext _context;
+        private readonly AbilityStateMachine _stateMachine;
+
         public AbilityData Data { get; }
         public CountdownTimer CooldownTimer { get; }
+        public AbilityStateMachine StateMachine => _stateMachine;
+
         public bool IsEnabled { get; private set; } = true;
         public bool IsRunning => _stateMachine.IsRunning;
-        public bool IsOnCooldown => CooldownTimer != null && CooldownTimer.IsRunning;
-        public bool IsTargeting => _stateMachine?.CurrentState?.Strategy is AbilityTargetingRuntime;
-        private readonly AbilityContext _context;
-        private AbilityStateMachine _stateMachine;
-        public AbilityStateMachine StateMachine => _stateMachine;
+        public bool IsOnCooldown => CooldownTimer.IsRunning;
+        public bool IsTargeting => _stateMachine.CurrentState?.Strategy is AbilityTargetingRuntime;
 
         public AbilityRuntime(AbilityDefinition definition, GameObject owner)
         {
+            if (definition == null)
+                throw new ArgumentNullException(nameof(definition));
+            if (owner == null)
+                throw new ArgumentNullException(nameof(owner));
+
             _stateMachine = new AbilityStateMachine();
-            var animator = owner.GetComponent<Animator>();
-            if (animator == null)
-                animator = owner.GetComponentInChildren<Animator>();
-            if (animator == null)
-                animator = owner.GetComponentInParent<Animator>();
+            var animator = owner.GetComponent<Animator>()
+                ?? owner.GetComponentInChildren<Animator>()
+                ?? owner.GetComponentInParent<Animator>();
+
             _context = new AbilityContext(definition, owner, _stateMachine, animator);
-            Data = _context.AbilityDefinition.AbilityData;
+            Data = definition.AbilityData;
             CooldownTimer = new CountdownTimer(Mathf.Max(0f, Data.Cooldown));
-            _stateMachine.Ended += (reason) =>
-            {
-                switch (reason)
-                {
-                    case AbilityEndReason.Completed:
-                            StartCooldown();
-                        break;
-                    case AbilityEndReason.Canceled:
-                        break;
-                    case AbilityEndReason.Interrupted:
-                            StartCooldown();
-                        break;
-                    case AbilityEndReason.Failed:
-                        break;
-                    default:
-                        break;
-                }
 
-            };
-            if (Data.IsPassive)
-            {
-                if (!TryStart(out string message))
-                {
-                    Debug.Log(message);
-                }
+            _stateMachine.Ended += HandleStateEnded;
 
-            }
+            if (Data.IsPassive && !TryStart(out var error))
+                Debug.LogWarning($"Could not start passive ability '{Data.Name}': {error}", owner);
         }
 
         public bool TryStart(out string failMessage)
@@ -64,46 +45,33 @@ namespace LOGIYGames.Abilities
             failMessage = null;
 
             if (!IsEnabled)
-            {
-                failMessage = "Ability is not enabled.";
-                return false;
-            }
-            if (IsRunning)
-            {
+                failMessage = "Ability is disabled.";
+            else if (IsRunning)
                 failMessage = "Ability is already running.";
-                return false;
-            }
-            if (IsOnCooldown)
-            {
+            else if (IsOnCooldown)
                 failMessage = "Ability is on cooldown.";
-                return false;
-            }
+            else if (_context.AbilityDefinition.Warmup == null)
+                failMessage = "Warmup definition is missing.";
 
-            AbilityStateStrategyFactory warmupDefinition = _context.AbilityDefinition.Warmup;
-            if (warmupDefinition == null)
-            {
-                failMessage = "Warmup definition is null.";
+            if (failMessage != null)
                 return false;
-            }
 
-            AbilityStateStrategyRuntime warmup = warmupDefinition.Create(_context);
+            var warmup = _context.AbilityDefinition.Warmup.Create(_context);
             if (warmup == null)
             {
-                failMessage = "Failed to create warmup strategy.";
+                failMessage = "Warmup strategy could not be created.";
                 return false;
             }
 
-            _stateMachine?.ChangeState(new AbilityState(warmup));
+            _stateMachine.ChangeState(new AbilityState(warmup));
             return true;
         }
 
-        /// <summary>Advance the active abilityDefinition state. Call once per frame.</summary>
         public void Update()
         {
-            _stateMachine?.Update();
+            _stateMachine.Update();
         }
 
-        /// <summary>Forward an animation event from the caster's Animator.</summary>
         public void OnAnimationEvent(string eventName)
         {
             _stateMachine.OnAnimationEvent(eventName);
@@ -116,18 +84,23 @@ namespace LOGIYGames.Abilities
 
         public void StartCooldown()
         {
-            CooldownTimer?.Start();
+            CooldownTimer.Start();
         }
 
         public void StopCooldown()
         {
-            CooldownTimer?.Stop();
+            CooldownTimer.Stop();
         }
 
         public void Cancel()
         {
-            _stateMachine?.Cancel();
+            _stateMachine.Cancel();
         }
 
+        private void HandleStateEnded(AbilityEndReason reason)
+        {
+            if (reason == AbilityEndReason.Completed || reason == AbilityEndReason.Interrupted)
+                StartCooldown();
+        }
     }
 }

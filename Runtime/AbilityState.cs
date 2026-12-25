@@ -6,6 +6,10 @@ namespace LOGIYGames.Abilities
     {
         public AbilityStateStrategyRuntime Strategy { get; }
 
+        public bool BlockMovement => Strategy.BlockMovement();
+        public bool CanBeCanceled => Strategy.CanBeCanceled;
+        public bool CanBeInterrupted => Strategy.CanBeInterrupted;
+
         public AbilityState(AbilityStateStrategyRuntime strategy)
         {
             Strategy = strategy ?? throw new ArgumentNullException(nameof(strategy));
@@ -15,6 +19,5 @@ namespace LOGIYGames.Abilities
         public void Exit() => Strategy.Exit();
         public void Update() => Strategy.Update();
         public void OnAnimationEvent(string eventName) => Strategy.OnAnimationEvent(eventName);
-        public bool BlockMovement => Strategy.BlockMovement();
     }
 }

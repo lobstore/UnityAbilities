@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -10,6 +8,7 @@ namespace LOGIYGames.Abilities
     {
         public float smoothingRotation;
         public GuidanceType guidanceType;
+
         public enum GuidanceType
         {
             Target,
@@ -18,64 +17,73 @@ namespace LOGIYGames.Abilities
         }
     }
 
-    public class AbilityObjectGuidanceModuleRuntime : AbilityObjectModuleRuntime
+    public sealed class AbilityObjectGuidanceModuleRuntime : AbilityObjectModuleRuntime
     {
-        Rigidbody rb;
-        AbilityObjectGuidanceData _data;
-        Vector3 casterForward;
-        public AbilityObjectGuidanceModuleRuntime(AbilityContext context, AbilityObject abilityObject, AbilityObjectGuidanceData data) : base(context, abilityObject)
+        private readonly Rigidbody _body;
+        private readonly AbilityObjectGuidanceData _data;
+        private readonly Vector3 _casterForward;
+
+        public AbilityObjectGuidanceModuleRuntime(
+            AbilityContext context,
+            AbilityObject abilityObject,
+            AbilityObjectGuidanceData data) : base(context, abilityObject)
         {
             _data = data;
-            rb = AbilityObject.GetComponent<Rigidbody>();
-            rb.isKinematic = false;
-            casterForward = context.Caster.transform.forward;
+            _body = RequireRigidbody();
+            _casterForward = context.Caster.transform.forward;
         }
+
         public override void PhysicsUpdate(float deltaTime)
         {
-            base.PhysicsUpdate(deltaTime);
-            var targetingData = Context.TargetingData;
-            Vector3 targetDirection = AbilityObject.transform.forward;
+            var direction = GetTargetDirection();
+            if (direction.sqrMagnitude <= 0.0001f)
+                return;
+
+            var targetRotation = Quaternion.LookRotation(direction);
+            var factor = Mathf.Max(0f, _data.smoothingRotation) * deltaTime;
+            _body.MoveRotation(Quaternion.Slerp(_body.rotation, targetRotation, factor));
+        }
+
+        private Vector3 GetTargetDirection()
+        {
+            var targeting = Context.TargetingData;
+
             switch (_data.guidanceType)
             {
                 case AbilityObjectGuidanceData.GuidanceType.Target:
-                    if (targetingData == null)
+                    if (targeting?.Targets == null)
+                        return Vector3.zero;
+
+                    foreach (var target in targeting.Targets)
                     {
-                        Debug.LogWarning("GuidanceType is Target but TargetingData is null");
-                        return;
+                        if (target != null)
+                            return target.transform.position - AbilityObject.transform.position;
                     }
-                    if (targetingData.Targets != null && targetingData.Targets.Count > 0)
-                    {
-                        targetDirection = (targetingData.Targets[0].transform.position - AbilityObject.transform.position).normalized;
-                    }
-                    break;
+
+                    return Vector3.zero;
+
                 case AbilityObjectGuidanceData.GuidanceType.Position:
-                    if (targetingData == null)
-                    {
-                        Debug.LogWarning("GuidanceType is Position but TargetingData is null");
-                        return;
-                    }
-                    targetDirection = (targetingData.Position - AbilityObject.transform.position).normalized;
-                    break;
+                    return targeting != null
+                        ? targeting.Position - AbilityObject.transform.position
+                        : Vector3.zero;
+
                 case AbilityObjectGuidanceData.GuidanceType.CasterForward:
-                    if (Context.Caster == null)
-                    {
-                        Debug.LogWarning("GuidanceType is CasterForward but Caster is null");
-                        return;
-                    }
-                    targetDirection = casterForward;
-                    break;
+                    return _casterForward;
+
+                default:
+                    return Vector3.zero;
             }
-            rb.MoveRotation(Quaternion.Slerp(rb.rotation, Quaternion.LookRotation(targetDirection), _data.smoothingRotation * deltaTime));
         }
     }
+
     [Serializable]
     public class AbilityObjectGuidanceModuleDefinition : AbilityObjectModuleDefinition
     {
-        [SerializeField]
-        AbilityObjectGuidanceData data = new()
+        [SerializeField] private AbilityObjectGuidanceData data = new AbilityObjectGuidanceData
         {
             smoothingRotation = 2
         };
+
         public override AbilityObjectModuleRuntime Create(AbilityContext context, AbilityObject abilityObject)
         {
             return new AbilityObjectGuidanceModuleRuntime(context, abilityObject, data);

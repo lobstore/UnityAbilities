@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 
 namespace LOGIYGames.Abilities
@@ -10,40 +10,43 @@ namespace LOGIYGames.Abilities
         public float acceleration;
         public float deceleration;
     }
-    public class AbilityObjectMoveModuleRuntime : AbilityObjectModuleRuntime
+
+    public sealed class AbilityObjectMoveModuleRuntime : AbilityObjectModuleRuntime
     {
-        Rigidbody rb;
-        AbilityMoveData _data;
-        public AbilityObjectMoveModuleRuntime(AbilityContext context, AbilityObject abilityObject, AbilityMoveData data) : base(context, abilityObject)
+        private readonly Rigidbody _body;
+        private readonly AbilityMoveData _data;
+
+        public AbilityObjectMoveModuleRuntime(
+            AbilityContext context,
+            AbilityObject abilityObject,
+            AbilityMoveData data) : base(context, abilityObject)
         {
             _data = data;
-            rb = AbilityObject.GetComponent<Rigidbody>();
-            rb.isKinematic = false;
+            _body = RequireRigidbody();
         }
+
         public override void PhysicsUpdate(float deltaTime)
         {
-            base.PhysicsUpdate(deltaTime);
-            if (rb.linearVelocity.magnitude < _data.maxSpeed)
-            {
-                rb.AddForce(AbilityObject.transform.forward * _data.acceleration, ForceMode.Acceleration);
+            var velocity = _body.linearVelocity;
+            var maxSpeed = Mathf.Max(0f, _data.maxSpeed);
 
-            }
+            if (velocity.sqrMagnitude < maxSpeed * maxSpeed)
+                _body.AddForce(AbilityObject.transform.forward * _data.acceleration, ForceMode.Acceleration);
             else
-            {
-                rb.AddForce(-rb.linearVelocity * _data.deceleration, ForceMode.Acceleration);
-            }
+                _body.AddForce(-velocity * Mathf.Max(0f, _data.deceleration), ForceMode.Acceleration);
         }
     }
+
     [Serializable]
     public class AbilityObjectMoveModuleDefinition : AbilityObjectModuleDefinition
     {
-        [SerializeField]
-        AbilityMoveData data = new()
+        [SerializeField] private AbilityMoveData data = new AbilityMoveData
         {
             maxSpeed = 5,
             acceleration = 10,
             deceleration = 10
         };
+
         public override AbilityObjectModuleRuntime Create(AbilityContext context, AbilityObject abilityObject)
         {
             return new AbilityObjectMoveModuleRuntime(context, abilityObject, data);
