@@ -1,4 +1,5 @@
 using LOGIYGames.Timers;
+using System;
 using System.Collections.Generic;
 
 namespace LOGIYGames.Abilities
@@ -6,28 +7,32 @@ namespace LOGIYGames.Abilities
     public abstract class AbilityStateStrategyRuntime
     {
         private readonly List<ModuleRuntime> _modules = new List<ModuleRuntime>();
-
         private bool _animationExitTriggered;
+        private bool _isActive;
 
         protected AbilityStateData Data { get; }
         protected AbilityContext Context { get; }
         public CountdownTimer DurationTimer { get; }
 
+        public bool CanBeCanceled => Data.CanBeCanceled;
+        public bool CanBeInterrupted => Data.CanBeInterrupted;
+
         protected AbilityStateStrategyRuntime(AbilityStateData data, AbilityContext context)
         {
-            Data = data;
-            Context = context;
+            Data = data ?? throw new ArgumentNullException(nameof(data));
+            Context = context ?? throw new ArgumentNullException(nameof(context));
             DurationTimer = new CountdownTimer(data.Duration);
 
             if (data.Modules == null)
                 return;
 
-            foreach (ModuleDefinition moduleDefinition in data.Modules)
+            _modules.Capacity = data.Modules.Count;
+            foreach (var definition in data.Modules)
             {
-                if (moduleDefinition == null)
+                if (definition == null)
                     continue;
 
-                ModuleRuntime module = moduleDefinition.Create(context);
+                var module = definition.Create(context);
                 if (module != null)
                     _modules.Add(module);
             }
@@ -35,28 +40,39 @@ namespace LOGIYGames.Abilities
 
         public virtual void Enter()
         {
+            if (_isActive)
+                return;
+
+            _isActive = true;
             _animationExitTriggered = false;
             DurationTimer.Start();
 
-            foreach (ModuleRuntime module in _modules)
-            {
+            foreach (var module in _modules)
                 module.Enter();
-            }
         }
 
         public virtual void Exit()
         {
+            if (!_isActive)
+                return;
+
+            _isActive = false;
             DurationTimer.Stop();
 
-            foreach (ModuleRuntime module in _modules)
+            foreach (var module in _modules)
                 module.Exit();
         }
 
         public virtual void Update()
         {
-            foreach (ModuleRuntime module in _modules)
+            if (!_isActive)
+                return;
+
+            foreach (var module in _modules)
             {
                 module.Update();
+                if (!_isActive)
+                    return;
             }
 
             if (CanExit())
@@ -65,6 +81,8 @@ namespace LOGIYGames.Abilities
 
         public virtual void OnAnimationEvent(string eventName)
         {
+            if (!_isActive)
+                return;
 
             if (Data.ExitType == AbilityStateData.AbilityStateStrategyExitType.OnAnimationEvent &&
                 eventName == Data.AnimationExitEvent)
@@ -72,9 +90,11 @@ namespace LOGIYGames.Abilities
                 _animationExitTriggered = true;
             }
 
-            foreach (ModuleRuntime module in _modules)
+            foreach (var module in _modules)
             {
                 module.OnAnimationEvent(eventName);
+                if (!_isActive)
+                    return;
             }
         }
 
@@ -93,18 +113,19 @@ namespace LOGIYGames.Abilities
             }
         }
 
-        protected virtual bool CustomExitRules() { return false; }
-        public virtual bool BlockMovement() => Data.BlockMovement;
+        protected virtual bool CustomExitRules()
+        {
+            return false;
+        }
+
+        public virtual bool BlockMovement()
+        {
+            return Data.BlockMovement;
+        }
 
         protected void TransitionTo(AbilityStateStrategyFactory nextDefinition)
         {
-            if (nextDefinition == null)
-            {
-                Context.StateMachine.Complete();
-                return;
-            }
-
-            AbilityStateStrategyRuntime nextStrategy = nextDefinition.Create(Context);
+            var nextStrategy = nextDefinition?.Create(Context);
             if (nextStrategy == null)
             {
                 Context.StateMachine.Complete();

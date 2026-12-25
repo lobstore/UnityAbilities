@@ -8,19 +8,12 @@ namespace LOGIYGames.Abilities
     {
         [Tooltip("Animator state name or full state path, for example Base Layer.Cast.")]
         public string AnimationName;
-
-        [Min(0f)]
-        public float TransitionTime;
-
+        [Min(0f)] public float TransitionTime;
         public bool ApplyRootMotion;
-
-        [Min(0f)]
-        public float MotionSpeed;
-
-        [Min(0)]
-        public int Layer;
+        [Min(0f)] public float MotionSpeed;
+        [Min(0)] public int Layer;
     }
-    
+
     [Serializable]
     public class PlayAnimationModuleData : ModuleData
     {
@@ -31,6 +24,7 @@ namespace LOGIYGames.Abilities
             Layer = 0
         };
     }
+
     [Serializable]
     public sealed class PlayAnimationModuleDefinition : ModuleDefinition
     {
@@ -41,15 +35,17 @@ namespace LOGIYGames.Abilities
             return new PlayAnimationModuleRuntime(context, Data);
         }
     }
+
     public sealed class PlayAnimationModuleRuntime : ModuleRuntime
     {
         private readonly AnimationData _animationData;
-        private Animator _animator;
+        private readonly Animator _animator;
         private bool _originalApplyRootMotion;
         private float _originalMotionSpeed;
         private bool _settingsCaptured;
 
-        public PlayAnimationModuleRuntime(AbilityContext context, PlayAnimationModuleData moduleData) : base(context, moduleData)
+        public PlayAnimationModuleRuntime(AbilityContext context, PlayAnimationModuleData moduleData)
+            : base(context, moduleData)
         {
             _animationData = moduleData.animationData;
             _animator = context.Animator;
@@ -57,13 +53,10 @@ namespace LOGIYGames.Abilities
 
         protected override void Execute()
         {
-            if (Context.Caster == null || string.IsNullOrEmpty(_animationData.AnimationName))
+            if (_animator == null || string.IsNullOrWhiteSpace(_animationData.AnimationName))
                 return;
 
-            if (_animator == null)
-                return;
-
-            int layer = Mathf.Max(0, _animationData.Layer);
+            var layer = Mathf.Max(0, _animationData.Layer);
             if (layer >= _animator.layerCount)
                 return;
 
@@ -81,8 +74,14 @@ namespace LOGIYGames.Abilities
 
         public override void Exit()
         {
-            base.Exit();
-            RestoreAnimatorSettings();
+            try
+            {
+                base.Exit();
+            }
+            finally
+            {
+                RestoreAnimatorSettings();
+            }
         }
 
         private void RestoreAnimatorSettings()

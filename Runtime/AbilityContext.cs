@@ -4,32 +4,28 @@ using UnityEngine;
 
 namespace LOGIYGames.Abilities
 {
-    /// <summary>
-    /// Shared runtime data for one abilityDefinition instances.
-    /// The fields remain public to keep the context easy to extend from game code.
-    /// </summary>
     public sealed class AbilityContext
     {
-        public AbilityDefinition AbilityDefinition { get; private set; }
-        public AbilityStateMachine StateMachine { get; private set; }
-        public GameObject Caster { get; private set; }
+        public AbilityDefinition AbilityDefinition { get; }
+        public AbilityStateMachine StateMachine { get; }
+        public GameObject Caster { get; }
         public AbilityTargetingData TargetingData { get; private set; }
-        public Animator Animator { get; private set; }
+        public Animator Animator { get; }
+
         public AbilityContext(
             AbilityDefinition abilityDefinition,
             GameObject caster,
             AbilityStateMachine stateMachine,
             Animator animator = null,
-            AbilityTargetingData targetingData = null
-            )
+            AbilityTargetingData targetingData = null)
         {
-            AbilityDefinition = abilityDefinition;
-            Caster = caster;
-            StateMachine = stateMachine;
+            AbilityDefinition = abilityDefinition ?? throw new ArgumentNullException(nameof(abilityDefinition));
+            Caster = caster != null ? caster : throw new ArgumentNullException(nameof(caster));
+            StateMachine = stateMachine ?? throw new ArgumentNullException(nameof(stateMachine));
             Animator = animator;
             TargetingData = targetingData;
-
         }
+
         public void SetTargetingData(AbilityTargetingData targetingData)
         {
             TargetingData = targetingData;
@@ -39,8 +35,6 @@ namespace LOGIYGames.Abilities
     public class AbilityTargetingData
     {
         public Vector3 Position;
-        public List<GameObject> Targets;
+        public List<GameObject> Targets = new List<GameObject>();
     }
-
-
 }

@@ -13,62 +13,64 @@ namespace LOGIYGames.Abilities
         [Min(0f)] public float minDistance;
         [Min(0f)] public float maxDistance;
     }
+
     [Serializable]
     public class SpawnSFXModuleData : SpawnModuleData
     {
-        public AudioData audioData = new()
+        public AudioData audioData = new AudioData
         {
-            volume = 1,
-            spatialBlend = 1,
-            pitch = 1,
-            minDistance = 1,
-            maxDistance = 20
+            volume = 1f,
+            spatialBlend = 1f,
+            pitch = 1f,
+            minDistance = 1f,
+            maxDistance = 20f
         };
     }
+
     [Serializable]
     public sealed class SpawnSFXModuleDefinition : ModuleDefinition
     {
-
-        [SerializeField]
-        private SpawnSFXModuleData Data;
+        [SerializeField] private SpawnSFXModuleData Data;
 
         public override ModuleRuntime Create(AbilityContext context)
         {
             return new SpawnSFXModuleRuntime(context, Data);
         }
     }
+
     public sealed class SpawnSFXModuleRuntime : SpawnGOModuleRuntime
     {
-        AudioData _data;
+        private readonly AudioData _data;
 
-        public SpawnSFXModuleRuntime(  AbilityContext context, SpawnSFXModuleData spawnData) : base(context, spawnData)
+        public SpawnSFXModuleRuntime(AbilityContext context, SpawnSFXModuleData spawnData)
+            : base(context, spawnData)
         {
             _data = spawnData.audioData;
         }
 
         protected override GameObject CreateSpawnedObject(SpawnPoint point)
         {
-            if (_data.audioClip== null)
+            if (_data.audioClip == null)
                 return null;
 
-            GameObject audioObject = new GameObject("Ability SFX - " + _data.audioClip.name);
-            AudioSource source = audioObject.AddComponent<AudioSource>();
+            var audioObject = new GameObject($"Ability SFX - {_data.audioClip.name}");
+            var source = audioObject.AddComponent<AudioSource>();
+
             source.playOnAwake = false;
             source.clip = _data.audioClip;
-            source.volume = _data.volume;
-            source.spatialBlend = _data.spatialBlend;
-            source.pitch = _data.pitch;
-            source.maxDistance = _data.maxDistance;
-            source.minDistance = _data.minDistance;
+            source.volume = Mathf.Clamp01(_data.volume);
+            source.spatialBlend = Mathf.Clamp01(_data.spatialBlend);
+            source.pitch = Mathf.Max(0.01f, _data.pitch);
+            source.minDistance = Mathf.Max(0f, _data.minDistance);
+            source.maxDistance = Mathf.Max(source.minDistance, _data.maxDistance);
             source.loop = false;
+
             return audioObject;
         }
 
         protected override void OnSpawned(GameObject instance, SpawnPoint point)
         {
-            AudioSource source = instance.GetComponent<AudioSource>();
-            if (source != null)
-                source.Play();
+            instance.GetComponent<AudioSource>()?.Play();
         }
     }
 }

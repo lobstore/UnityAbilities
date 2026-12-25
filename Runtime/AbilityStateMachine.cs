@@ -9,6 +9,7 @@ namespace LOGIYGames.Abilities
         Interrupted,
         Failed
     }
+
     public sealed class AbilityStateMachine
     {
         private AbilityState _currentState;
@@ -27,57 +28,57 @@ namespace LOGIYGames.Abilities
             if (ReferenceEquals(_currentState, newState))
                 return;
 
-            AbilityState previousState = _currentState;
+            var previousState = _currentState;
             _currentState = null;
             previousState?.Exit();
 
             _currentState = newState;
-            _currentState.Enter();
+            newState.Enter();
         }
-
 
         public void Cancel()
         {
-            AbilityState previousState = _currentState;
-            _currentState = null;
-            previousState?.Exit();
-            Ended?.Invoke(AbilityEndReason.Canceled);
+            if (_currentState != null && _currentState.CanBeCanceled)
+                End(AbilityEndReason.Canceled);
+        }
+
+        public void Interrupt()
+        {
+            if (_currentState != null && _currentState.CanBeInterrupted)
+                End(AbilityEndReason.Interrupted);
+        }
+
+        public void Complete()
+        {
+            End(AbilityEndReason.Completed);
         }
 
         public void Update()
         {
-            // A local snapshot makes the update safe when the strategy changes
-            // the active state during its own Update call.
-            AbilityState state = _currentState;
+            var state = _currentState;
             state?.Update();
-        }
-
-
-
-        public void Complete()
-        {
-            if (_currentState == null)
-                return;
-
-            AbilityState previousState = _currentState;
-            _currentState = null;
-            previousState.Exit();
-            Ended?.Invoke(AbilityEndReason.Completed);
-        }
-        public void Interrupt()
-        {
-            if (_currentState == null)
-                return;
-
-            AbilityState previousState = _currentState;
-            _currentState = null;
-            previousState.Exit();
-            Ended?.Invoke(AbilityEndReason.Interrupted);
         }
 
         public void OnAnimationEvent(string eventName)
         {
             _currentState?.OnAnimationEvent(eventName);
+        }
+
+        private void End(AbilityEndReason reason)
+        {
+            var state = _currentState;
+            if (state == null)
+                return;
+
+            _currentState = null;
+            try
+            {
+                state.Exit();
+            }
+            finally
+            {
+                Ended?.Invoke(reason);
+            }
         }
     }
 }
