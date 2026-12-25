@@ -13,6 +13,7 @@ namespace LOGIYGames.Abilities
     public sealed class AbilityStateMachine
     {
         private AbilityState _currentState;
+        private int _transitionVersion;
 
         public event Action<AbilityEndReason> Ended;
 
@@ -28,9 +29,13 @@ namespace LOGIYGames.Abilities
             if (ReferenceEquals(_currentState, newState))
                 return;
 
+            var version = ++_transitionVersion;
             var previousState = _currentState;
             _currentState = null;
             previousState?.Exit();
+
+            if (_transitionVersion != version)
+                return;
 
             _currentState = newState;
             newState.Enter();
@@ -71,6 +76,8 @@ namespace LOGIYGames.Abilities
                 return;
 
             _currentState = null;
+            _transitionVersion++;
+
             try
             {
                 state.Exit();

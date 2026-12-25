@@ -48,7 +48,11 @@ namespace LOGIYGames.Abilities
             DurationTimer.Start();
 
             foreach (var module in _modules)
+            {
                 module.Enter();
+                if (!_isActive)
+                    return;
+            }
         }
 
         public virtual void Exit()
